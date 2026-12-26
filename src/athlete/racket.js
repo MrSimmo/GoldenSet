@@ -28,7 +28,7 @@ function geometry() {
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('part', new THREE.Float32BufferAttribute(part, 1)); out.setIndex(idx); return out;
 }
 let shared = null;
-export function buildRacket({ frame = '#e8332c', accent = '#ffffff', grip = '#f3f0e6', strings = '#f7f4e2' } = {}) {
+export function buildRacket({ frame = '#e8332c', accent = '#ffffff', grip = '#f3f0e6', strings = '#d9d6c4' } = {}) {
   if (!shared) { const s = new THREE.CircleGeometry(1, 40); s.scale(A + 0.002, BB + 0.002, 1); s.translate(0, CY, 0); shared = { frame: geometry(), strings: s }; }
   const u = { frame: uniform(new THREE.Color(frame)), accent: uniform(new THREE.Color(accent)), grip: uniform(new THREE.Color(grip)), strings: uniform(new THREE.Color(strings)), ping: uniform(0) };
   const m = new THREE.MeshPhysicalNodeMaterial(), part = attribute('part', 'float'), P = positionGeometry;
@@ -37,7 +37,7 @@ export function buildRacket({ frame = '#e8332c', accent = '#ffffff', grip = '#f3
   const mesh = new THREE.Mesh(shared.frame, m); mesh.castShadow = mesh.receiveShadow = true;
   // Strings are drawn as exact line coverage, so they fade evenly with distance instead of shimmering.
   const sm = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: 0.4 });
-  const line = (c, pitch) => { const g = c.div(pitch), f = abs(fract(g.add(0.5)).sub(0.5)), w = fwidth(g), half = float(0.0009 / pitch); return saturate(smoothstep(half.add(w), max(half.sub(w), 0), f).mul(max(half.div(w.mul(0.5).add(half)), 0.10))); };
+  const line = (c, pitch) => { const g = c.div(pitch), f = abs(fract(g.add(0.5)).sub(0.5)), w = fwidth(g), half = float(0.0009 / pitch); return saturate(smoothstep(half.add(w), max(half.sub(w), 0), f).mul(max(half.div(w.mul(0.5).add(half)), 0.05))); };
   sm.colorNode = u.strings; sm.opacityNode = saturate(max(line(P.x, 0.0148), line(P.y.sub(CY), 0.0170))); sm.positionNode = P.add(vec3(0, 0, u.ping));
   const bed = new THREE.Mesh(shared.strings, sm); bed.renderOrder = 3;
   const g = new THREE.Group(); g.add(mesh, bed); g.userData.u = u; return g;

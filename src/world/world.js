@@ -20,7 +20,7 @@ export class World {
     const v = (this.venue = VENUES[id]), tier = this.gfx.tier, rng = new Rng(id.length * 101 + 7), s = this.scene; this.unload();
     this.sky = new Sky(); this.sky.apply(v.sky); s.add(this.sky.mesh); s.fogNode = this.sky.fog;
     this.env = skyLight(this.gfx, this.sky, v.light.ground); s.environment = this.env.texture; s.environmentIntensity = v.light.ambient; s.add(this.sky.mesh);
-    this.sun = makeSun(this.gfx, { dir: v.light.dir || v.sky.sun, color: v.light.color, intensity: v.light.intensity, softness: v.light.softness }); this.sunDir = new THREE.Vector3(...v.sky.sun).normalize(); this.stage.add(this.sun, this.sun.target);
+    this.sun = makeSun(this.gfx, { dir: v.light.dir || v.sky.sun, color: v.light.color, intensity: v.light.intensity, softness: v.light.softness }); this.sunDir = new THREE.Vector3(...v.sky.sun).normalize(); this.sunSide = Math.sign((v.light.dir || v.sky.sun)[0]) || 1; this.stage.add(this.sun, this.sun.target);
     for (const f of v.light.fills || []) { const d = new THREE.DirectionalLight(f.color, f.intensity); d.position.set(...f.dir).multiplyScalar(50); this.stage.add(d); }
     leafSun.dir.value.copy(this.sunDir); leafSun.col.value.copy(lin(v.light.color)).multiplyScalar(v.light.intensity * 0.22);
     const kind = SURFACES[v.surface].id, cm = courtMaterial(kind, v.court, tier), court = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 37.4).rotateX(-Math.PI / 2), cm); court.receiveShadow = true; this.stage.add(court); this.court = court; if (cm.userData.reflector) { court.add(cm.userData.reflector.target); }

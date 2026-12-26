@@ -60,7 +60,7 @@ export class Game {
   // The locker room: your player alone at the net post end, turned to the camera.
   async locker(on, dress = false) {
     if (!on) { if (this.state === 'locker') { this.bodies[1].a.root.visible = true; await this.attract(this.world.venue.id); } return; } const me = this.store.data.player, foe = this.bodies[1] ? this.bodies[1].spec.id : 'tomas', other = foe === me.id ? ROSTER.find((p) => p.id !== me.id).id : foe; if (!dress || this.casting === '') this.stop(); await this.cast([me.id, other], [me.kit, foeKit(other, me.kit)]);
-    const b = this.bodies[0], fresh = this.state !== 'locker' || b !== this.shown0; this.state = 'locker'; this.mode = 'title'; this.shown0 = b; if (fresh) { b.pos.set(0, 0, 7.5); b.anim.place(0, 7.5, 0); b.anim.setMood('hold'); this.poseT = 0; } this.bodies[1].a.root.visible = false; this.setEnds(1); const wide = innerWidth / innerHeight > 1; this.cam[this.cam.mode === 'locker' ? 'to' : 'cut']('locker', { yaw: 0.35, off: wide ? -0.85 : 0, up: wide ? 0.98 : 0.62 }); this.ball.mesh.visible = this.ball.shadow.visible = this.ball.trail.visible = false; for (const r of Object.values(this.rings)) r.hide();
+    const b = this.bodies[0], fresh = this.state !== 'locker' || b !== this.shown0; this.state = 'locker'; this.mode = 'title'; this.shown0 = b; if (fresh) { b.pos.set(0, 0, 7.5); b.anim.place(0, 7.5, 0); b.anim.setMood('hold'); this.poseT = 0; } this.bodies[1].a.root.visible = false; this.setEnds(1); const wide = innerWidth / innerHeight > 1; this.cam[this.cam.mode === 'locker' ? 'to' : 'cut']('locker', { yaw: 0.35, off: wide ? 0.85 : 0, up: wide ? 0.98 : 0.62 }); this.ball.mesh.visible = this.ball.shadow.visible = this.ball.trail.visible = false; for (const r of Object.values(this.rings)) r.hide();
   }
   // After a change of quality the players are rebuilt where they stand.
   async recast() { const o = this.bodies, m = this.match; if (!o.length) return; const ids = o.map((b) => b.spec.id), kits = [this.store.data.player.kit, foeKit(ids[1], this.store.data.player.kit)], state = this.state; this.bodies = []; for (const b of o) b.dispose(); this.casting = ''; await this.cast(ids, kits); if (state === 'locker') { this.state = 'live'; await this.locker(true); } else if (m) this.sync(true); }
@@ -85,7 +85,7 @@ export class Game {
     if (this.state === 'idle' || this.bodies.length < 2) return; const real = dt; if (this.state === 'locker') { const b = this.bodies[0]; this.poseT += dt; if (this.poseT > 7) { this.poseT = 0; b.anim.setMood(b.anim.mood === 'hold' ? 'wave' : 'hold'); } if (b.anim.mood === 'wave' && this.poseT > 2.6) { b.anim.setMood('hold'); this.poseT = 0; } b.anim.update(dt, { x: 0, z: 7.5, vx: 0, vz: 0, yaw: 0 }, null, this.world.camera.position); this.look.me.copy(b.pos); this.look.ball = this.ballPos; this.cam.update(dt, this.look); this.world.update(dt, this.ballPos); return; } if (this.paused) dt = 0; this.t += dt; const m = this.match;
     if (this.state === 'replay') this.playReplay(dt); else this.simulate(dt);
     const w = this.look; w.me.copy(this.bodies[0].pos); w.foe.copy(this.bodies[1].pos); w.serving = this.human && m.phase !== 'live' && m.phase !== 'over' && m.serve.by === 0;
-    if (this.state === 'live' && this.human) this.cam.to(w.serving ? 'serve' : 'play'); this.cam.calm = this.store.reduced; this.cam.update(this.paused ? 0 : real, w); this.world.update(dt, this.ballPos); this.particles.update(dt * this.warp); this.guides(); if (!this.paused && this.state !== 'replay') this.direct(dt);
+    if (this.state === 'live' && this.human) this.cam.to(w.serving ? 'serve' : 'play'); this.cam.calm = this.store.reduced; this.cam.sunSide = this.world.sunSide; if (this.cine !== (this.cine = this.human && !['play', 'serve'].includes(this.cam.mode))) this.ui.cine(this.cine); this.cam.update(this.paused ? 0 : real, w); this.world.update(dt, this.ballPos); this.particles.update(dt * this.warp); this.guides(); if (!this.paused && this.state !== 'replay') this.direct(dt);
     const gold = this.human && m.players[0].golden ? 1 : 0; fx.gold.value = damp(fx.gold.value, gold, 6, real); if (this.human) this.ui.live(this);
   }
   simulate(dt) {
@@ -168,7 +168,7 @@ export class Game {
       this.staged = true; const close = e.where && Math.abs(by) < 0.075 && (e.reason === 'out' || e.reason === 'winner' || e.reason === 'ace');
       if (close) { this.cam.cut('review', { at: new THREE.Vector3(e.where.x * this.flip, 0, e.where.z * this.flip) }); this.world.marks.add(e.where.x * this.flip, e.where.z * this.flip, 0, 0.075, 0.10, 0, 0.95); this.ui.review(by); this.until = 3.4; this.ui.call('', ''); }
       else if (this.S.replays && this.points - this.lastReplay >= 3 && (e.rally >= 9 || e.reason === 'ace' || (e.reason === 'winner' && e.rally >= 5) || e.happened.includes('set'))) { this.lastReplay = this.points; this.beginReplay(e); return; }
-      else if (e.happened.includes('game') || this.points % 3 === 0) { this.cam.cut('face', { who: e.who, side: Math.random() < 0.5 ? 1 : -1 }); this.until = 2.9; } else this.until = 1.9;
+      else if (e.happened.includes('game') || this.points % 3 === 0) { this.cam.cut('face', { who: e.who }); this.ui.call('', ''); this.until = 2.9; } else this.until = 1.9;
     }
     if ((this.staged && t > this.until) || skip) this.resume();
   }

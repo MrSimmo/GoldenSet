@@ -130,7 +130,7 @@ export function athleteMaterial(id, kit, detail = 2) {
 export function paint(m, id, kit) {
   const u = m.userData.u, look = LOOKS[id], c = u.colors.array, set = (p, hex) => c[PART[p]].copy(lin(hex));
   set('skin', look.skin); set('eye', look.eyes); set('brow', look.hair); set('hair', look.hair); c[PART.brow].multiplyScalar(0.7);
-  set('shirt', kit.shirt); set('trim', kit.trim); set('shorts', kit.shorts); set('under', kit.under || kit.second); set('sock', kit.sock || '#f4f4ee'); set('shoe', kit.shoe || '#f4f4ee'); set('sole', kit.sole || '#e8e8e0'); set('band', kit.band || kit.second); set('cap', kit.cap || kit.shirt); set('lace', kit.lace || kit.second);
+  set('shirt', kit.shirt); set('trim', kit.trim); set('shorts', kit.shorts); set('under', kit.under || kit.shorts); set('sock', kit.sock || '#f4f4ee'); set('shoe', kit.shoe || '#f4f4ee'); set('sole', kit.sole || '#e8e8e0'); set('band', kit.band || kit.second); set('cap', kit.cap || kit.shirt); set('lace', kit.lace || kit.second);
   u.second.value.copy(lin(kit.second)); u.pattern.value = kit.pattern | 0;
 }
 

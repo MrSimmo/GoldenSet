@@ -33,7 +33,7 @@ export const VENUES = {
   skyline: {
     id: 'skyline', name: 'Skyline', note: 'A rooftop at night, slick from the rain. Quick, and a touch low.', surface: 'night', scenery: 'skyline', ui: ['#4a2a94', '#392074'],
     sky: { sun: [0.45, 0.70, -0.55], sunColor: '#ffffff', zenith: '#070a1e', horizon: '#241a44', glow: '#2a2050', glowK: 0.2, cloud: 0.30, cloudLit: '#3a2f5c', cloudShade: '#17142e', haze: 0.0016, stars: 0.8, city: '#4a2348' },
-    light: { dir: [-0.42, 0.86, -0.36], color: '#dfe8ff', intensity: 3.6, ambient: 1.25, ground: '#2a2348', softness: 0.7, fills: [{ dir: [0.5, 0.8, 0.45], color: '#b9c6ff', intensity: 1.15 }, { dir: [0.45, 0.7, -0.6], color: '#ffd9e6', intensity: 0.7 }] },
+    light: { dir: [-0.42, 0.86, -0.36], color: '#e6ecff', intensity: 4.8, ambient: 1.5, ground: '#2a2348', softness: 0.7, fills: [{ dir: [0.5, 0.8, 0.45], color: '#b9c6ff', intensity: 1.15 }, { dir: [0.45, 0.7, -0.6], color: '#ffd9e6', intensity: 0.7 }] },
     grade: { exposure: 1.12, saturation: 1.10, contrast: 0.26, warm: [1.0, 0.99, 1.0], cool: [0.96, 0.96, 1.10], bloom: 0.46, shaft: null, occlusion: [0.16, 0.15, 0.24] },
     court: { inner: '#44378c', outer: '#1f2338' }, net: '#5a5f78',
     arena: { sign: ['#0c0a22', '#e9e6ff', '#ffc531'], led: true, wall: '#272a3a', step: '#33374a', edge: '#565c78', seat: '#5a35b0', rail: '#8f96b8', chair: '#c9cde0', bag: ['#ff3d8a', '#dfe4ff'], staff: '#ff3d8a', full: 0.95, hats: 0.08, crowdDim: 0.85,

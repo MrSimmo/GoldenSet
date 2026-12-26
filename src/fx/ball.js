@@ -19,8 +19,8 @@ export class BallView {
     // Trail: a strip through recent positions, turned to face the camera.
     const g = new THREE.BufferGeometry(); this.pos = new Float32Array(N * 6); this.dir = new Float32Array(N * 6); const side = [], idx = []; for (let i = 0; i < N; i++) { side.push(-1, i / (N - 1), 1, i / (N - 1)); if (i < N - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     this.ap = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage); this.ad = new THREE.BufferAttribute(this.dir, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.ap); g.setAttribute('dir', this.ad); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 2)); g.setIndex(idx);
-    const tm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), D = attribute('dir', 'vec3'), S = attribute('side', 'vec2'), w = normalize(cross(D, cameraPosition.sub(positionGeometry)).add(1e-5)), taper = pow(float(1).sub(S.y), 0.7);
-    tm.positionNode = still(positionGeometry.add(w.mul(S.x).mul(taper).mul(0.036))); tm.colorNode = vec3(u.trail).mul(u.strength.mul(0.7).add(0.9)); tm.opacityNode = pow(float(1).sub(S.y), 1.6).mul(smoothstep(1.0, 0.25, abs(S.x))).mul(u.strength).mul(0.55);
+    const tm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), D = attribute('dir', 'vec3'), S = attribute('side', 'vec2'), w = normalize(cross(D, cameraPosition.sub(positionGeometry)).add(1e-5)), taper = pow(float(1).sub(S.y), 0.7);
+    tm.positionNode = still(positionGeometry.add(w.mul(S.x).mul(taper).mul(0.036))); tm.colorNode = vec3(u.trail).mul(u.strength.mul(0.7).add(0.9)); tm.opacityNode = pow(float(1).sub(S.y), 1.6).mul(smoothstep(1.0, 0.25, abs(S.x))).mul(u.strength).mul(0.42);
     this.trail = new THREE.Mesh(g, tm); this.trail.frustumCulled = false; this.trail.renderOrder = 4; this.group.add(this.trail); this.hist = []; this.spin = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.last = new THREE.Vector3();
   }
   cut() { this.hist.length = 0; }

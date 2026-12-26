@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, If, Loop, pass, mrt, output, velocity, normalView, uniform, uv, vec2, vec3, vec4, float, mix, dot, pow, exp, saturate, smoothstep, max, min, length, abs, sin, cos, fract, time, sqrt,
-  sRGBTransferOETF, convertToTexture, interleavedGradientNoise, screenCoordinate, luminance, packNormalToRGB, unpackRGBToNormal, sample, step, textureSize, perspectiveDepthToViewZ, cameraNear, cameraFar,
+  sRGBTransferOETF, convertToTexture, interleavedGradientNoise, screenCoordinate, luminance, packNormalToRGB, unpackRGBToNormal, sample, step, textureSize, perspectiveDepthToViewZ, frameId,
 } from 'three/tsl';
 import { bloom } from '../../vendor/three/addons/tsl/display/BloomNode.js';
 import { ao } from '../../vendor/three/addons/tsl/display/GTAONode.js';
@@ -30,7 +30,7 @@ const shoulder = Fn(([c]) => {
 });
 
 export class Gfx {
-  constructor(canvas) { this.canvas = canvas; this.dynamicScale = 1; this.nodes = []; }
+  constructor(canvas) { this.canvas = canvas; this.dynamicScale = 1; this.nodes = []; this.ghost = mrt({ velocity: vec4(0), normal: vec4(0) }); }
 
   async init({ forceWebGL = false } = {}) {
     try {
@@ -42,7 +42,8 @@ export class Gfx {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
   }
-  setTier(name) { this.tierName = name; this.tier = TIERS[name]; }
+  // Tablets have about half the graphics power of a desktop with the same chip, and hotter hands to be kind to.
+  setTier(name) { const t = TIERS[name]; this.tierName = name; this.tier = matchMedia('(pointer: coarse)').matches ? { ...t, maxPixels: Math.min(t.maxPixels, 3.2e6) } : t; }
 
   resize(w, h) {
     this.width = Math.max(1, w); this.height = Math.max(1, h);
@@ -58,9 +59,9 @@ export class Gfx {
   setDynamicScale(s) { if (Math.abs(s - this.dynamicScale) < 0.01) return; this.dynamicScale = s; this.resize(this.width, this.height); }
 
   build(scene, camera) {
-    const t = this.tier; this.camera = camera;
+    const t = this.tier; this.camera = camera; this.scene = scene;
     if (this.pipeline) { this.pipeline.dispose(); for (const n of this.nodes) n.dispose(); }
-    this.nodes = [];
+    this.nodes = []; this.tame(scene);
     const scenePass = this.scenePass = pass(scene, camera, { samples: t.taa ? 0 : t.msaa });
     this.nodes.push(scenePass);
     if (t.taa || t.ao) {
@@ -76,33 +77,38 @@ export class Gfx {
     if (t.ao) {
       const n = scenePass.getTextureNode('normal'), a = ao(depth, sample((u) => unpackRGBToNormal(n.sample(u).rgb)), camera);
       this.nodes.push(a);
-      a.resolutionScale = 0.5; a.radius.value = 0.75; a.scale.value = 1.25; a.samples.value = t.order > 2 ? 14 : 8; a.useTemporalFiltering = t.taa;
+      a.resolutionScale = t.order > 2 ? 1 : 0.5; a.radius.value = 0.5; a.scale.value = 1.0; a.samples.value = t.order > 2 ? 18 : 10; a.useTemporalFiltering = t.taa;
       const k = smoothstep(90.0, 45.0, scenePass.getViewZNode().negate());
       hdr = vec4(color.rgb.mul(mix(vec3(1), mix(fx.occlusion, vec3(1), a.getTextureNode().r), k)), 1);
     }
+    if (t.dof) {
+      // Background blur for close-ups: a golden-angle disc, each tap kept only if it is itself out of focus.
+      // It runs before the temporal filter, which averages its noise away.
+      const src = convertToTexture(hdr), dist = (u) => perspectiveDepthToViewZ(depth.sample(u).r, fx.near, fx.far).negate(), N = t.order > 2 ? 34 : 20;
+      const coc = (d) => saturate(abs(float(1).div(d).sub(float(1).div(fx.focus))).mul(fx.focus).mul(1.35).sub(0.10)).mul(fx.dof);
+      hdr = Fn(() => {
+        const u = uv().toVar(), col = src.sample(u).rgb.toVar();
+        If(fx.dof.greaterThan(0.01), () => {
+          const own = coc(dist(u)), R = own.mul(0.0125).toVar(), acc = col.toVar(), w = float(1).toVar(), noise = interleavedGradientNoise(screenCoordinate.xy.add(float(frameId.mod(16)).mul(5.588))).toVar();
+          If(own.greaterThan(0.02), () => {
+            Loop(N, ({ i }) => {
+              const f = float(i).add(noise), a = f.mul(2.39996), r = sqrt(f.div(N)).mul(R), q = u.add(vec2(cos(a), sin(a).mul(fx.aspect)).mul(r)), k = saturate(coc(dist(q)).mul(6.0)).toVar(), s = src.sample(q).rgb.toVar();
+              k.mulAssign(luminance(s).mul(0.35).add(1.0)); acc.addAssign(min(s, 12.0).mul(k)); w.addAssign(k);
+            });
+            col.assign(acc.div(w));
+          });
+        });
+        return vec4(col, 1);
+      })();
+    }
     if (t.taa) { const n = taau(hdr, depth, scenePass.getTextureNode('velocity'), camera); this.nodes.push(n); hdr = n.getTextureNode(); }
     const base = convertToTexture(hdr);
-    const viewDist = (u) => perspectiveDepthToViewZ(depth.sample(u).r, fx.near, fx.far).negate();
 
     const composed = Fn(() => {
       const u = uv().toVar(), c = u.sub(0.5), col = base.sample(u).rgb.toVar(), noise = interleavedGradientNoise(screenCoordinate.xy).toVar();
       if (t.motionBlur) {
         const vel = scenePass.getTextureNode('velocity').sample(u).xy.mul(vec2(0.5, -0.5)).mul(0.5).mul(fx.blur), l = length(vel), v = vel.mul(min(1.0, float(0.03).div(max(l, 1e-5)))).toVar();
         If(l.greaterThan(0.0012), () => { const acc = col.toVar(); Loop(7, ({ i }) => { acc.addAssign(base.sample(u.add(v.mul(float(i).add(noise).div(7.0).sub(0.5)))).rgb); }); col.assign(acc.div(8.0)); });
-      }
-      if (t.dof) {
-        // Background blur for close-ups: a golden-angle disc, each tap kept only if it is itself out of focus.
-        const coc = (d) => saturate(abs(float(1).div(d).sub(float(1).div(fx.focus))).mul(fx.focus).mul(1.35).sub(0.10)).mul(fx.dof);
-        If(fx.dof.greaterThan(0.01), () => {
-          const own = coc(viewDist(u)), R = own.mul(0.0125).toVar(), acc = col.toVar(), w = float(1).toVar(), N = t.order > 2 ? 40 : 22;
-          If(own.greaterThan(0.02), () => {
-            Loop(N, ({ i }) => {
-              const f = float(i).add(noise), a = f.mul(2.39996), r = sqrt(f.div(N)).mul(R), q = u.add(vec2(cos(a), sin(a).mul(fx.aspect)).mul(r)), k = saturate(coc(viewDist(q)).mul(6.0)).toVar(), s = base.sample(q).rgb.toVar();
-              k.mulAssign(luminance(s).mul(0.35).add(1.0)); acc.addAssign(s.mul(k)); w.addAssign(k);
-            });
-            col.assign(acc.div(w));
-          });
-        });
       }
       if (t.shafts) {
         // Light shafts: march towards the sun and count how much open sky is on the way.
@@ -137,6 +143,15 @@ export class Gfx {
     this.pipeline.outputColorTransform = false;
   }
 
+  // Glass, dust, rings and trails must not write motion or normals over what is behind them: with alpha 0
+  // those targets keep their contents. Without extra targets there is nothing to protect.
+  tame(root) { const m = this.tier.taa || this.tier.ao ? this.ghost : null; root.traverse((o) => { if (o.material && o.material.transparent && o.material.mrtNode !== m) { o.material.mrtNode = m; o.material.needsUpdate = true; } }); }
+  // Builds every shader ahead of time, side by side, including things now out of view: otherwise the
+  // first look in a new direction would stutter.
+  async compile() {
+    this.tame(this.scene); const off = []; this.scene.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isSkinnedMesh)) { o.frustumCulled = false; off.push(o); } });
+    try { await this.scenePass.compileAsync(this.renderer); } finally { for (const o of off) o.frustumCulled = true; }
+  }
   // Tells the shafts where the sun is on screen.
   aimSun(dir) {
     const cam = this.camera, v = (this._v ||= new THREE.Vector3()), f = (this._f ||= new THREE.Vector3());

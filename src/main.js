@@ -7,7 +7,7 @@ import { TIERS, detectTier } from './core/quality.js';
 import { Store } from './core/storage.js';
 import { Audio } from './audio/audio.js';
 import { Game } from './game/game.js';
-import { KITS, STAGES, opponent, unlocked } from './game/tour.js';
+import { KITS, STAGES, foeKit, opponent, unlocked } from './game/tour.js';
 import { UI } from './ui/ui.js';
 import { VENUES } from './world/venues.js';
 import { World } from './world/world.js';
@@ -24,14 +24,14 @@ async function boot() {
   let venue = null, busy = false; const size = () => { gfx.resize(innerWidth, innerHeight); game.cam.aspect(innerWidth / innerHeight); };
   const visit = async (id, force) => { if (venue === id && !force) return; venue = id; world.load(id); ui.theme(id); game.buildFx(); game.board0?.(); gfx.build(world.scene, world.camera); size(); audio.scene(VENUES[id].ambience, true); if (game.bodies.length) game.relight(); governor.reset(); };
   const curtain = async (job) => { // cover the screen while a venue is built
-    if (busy) return; busy = true; const b = $('#boot'); b.className = ''; bar.style.width = '35%'; say.textContent = 'Walking on court'; await new Promise((r) => setTimeout(r, 380)); try { await job(); bar.style.width = '100%'; await settle(); } finally { b.className = 'gone'; busy = false; governor.reset(); }
+    if (busy) return; busy = true; const b = $('#boot'); b.className = ''; bar.style.width = '35%'; say.textContent = 'Walking on court'; await new Promise((r) => setTimeout(r, 380)); try { await job(); await gfx.compile(); bar.style.width = '100%'; await settle(); } finally { b.className = 'gone'; busy = false; governor.reset(); }
   };
   const settle = async () => { for (let i = 0; i < 4; i++) { game.frame(1 / 60); gfx.render(); await new Promise((r) => requestAnimationFrame(r)); } };
 
-  const home = STAGES[Math.min(3, store.data.tour.stage)].venue; await progress(0.45, 'Seating the crowd'); await visit(query.get('venue') in VENUES ? query.get('venue') : home); await progress(0.75, 'Warming up'); await game.attract(venue); await settle(); await progress(1);
+  const home = STAGES[Math.min(3, store.data.tour.stage)].venue; await progress(0.45, 'Seating the crowd'); await visit(query.get('venue') in VENUES ? query.get('venue') : home); await progress(0.6, 'Warming up'); await game.attract(venue); await gfx.compile(); await progress(0.85); await settle(); await progress(1);
 
   const menu = async (screen = 'title') => { document.body.dataset.mode = 'menu'; ui.hud(false); audio.music(true); audio.scene(VENUES[venue].ambience, true); if (game.mode !== 'title' || game.state === 'idle') await game.attract(venue); ui.show(screen); };
-  const play = async (cfg) => { ui.hide(); audio.music(false); const go = async () => { await visit(cfg.venue); await game.start(cfg); audio.scene(VENUES[cfg.venue].ambience, false); document.body.dataset.mode = 'play'; }; if (cfg.venue !== venue) await curtain(go); else await go(); };
+  const play = async (cfg) => { ui.hide(); audio.music(false); const go = async () => { await visit(cfg.venue); await game.start(cfg); audio.scene(VENUES[cfg.venue].ambience, false); document.body.dataset.mode = 'play'; }; const same = cfg.venue === venue && game.casting === [store.data.player.id, cfg.foe].map((id, i) => id + ':' + (i ? foeKit(id, store.data.player.kit) : store.data.player.kit)).join(); if (!same) await curtain(go); else await go(); };
   let last = null; const begin = (cfg) => { last = cfg; if (!busy) play(cfg).catch(fail); }; const fail = (e) => { console.error(e); window.__bootFail('Something went wrong on court. Reload to carry on; your progress is saved.', true); };
   const tourCfg = () => { const t = store.data.tour; return { kind: 'match', tour: true, venue: STAGES[t.stage].venue, foe: opponent(t.stage, t.round, store.data.player.id).id, format: 'short', boost: t.season * 0.06 + t.stage * 0.015 }; };
   Object.assign(ui.act, {

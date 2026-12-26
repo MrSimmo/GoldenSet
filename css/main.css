@@ -42,7 +42,7 @@ button.box:active, button.box:hover { background: var(--court-2); } .box b { fon
 /* choices */
 .choice { display: grid; gap: 8px; } .choice > span { font: 600 17px/1 Jost, sans-serif; } .opts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .opts .box { padding: 10px 12px; justify-content: center; } .opts .box b { font: 600 18px/1.15 Jost, sans-serif; } .opts [aria-checked=true] { background: var(--line); color: var(--ink); }
 .panel { background: var(--court-2); padding: 18px; } .scroll { overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .grow { flex: 1; min-height: 0; } .stack { display: grid; gap: 18px; align-content: start; }
-.quick .panel { max-width: 900px; } .venues .box { min-height: 86px; } .foes { grid-template-columns: repeat(7, 1fr); grid-auto-flow: row; } .foes .box { min-height: 84px; padding: 6px; align-items: center; justify-content: space-between; } .foes img { width: 100%; max-width: 74px; aspect-ratio: 1; object-fit: cover; display: block; } .foot { margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap; }
+.quick .panel { max-width: 900px; } .venues .box { min-height: 86px; } .foes { grid-template-columns: repeat(7, 1fr); grid-auto-flow: row; } .foes .box { min-height: 84px; padding: 6px; align-items: center; justify-content: space-between; } .foes img { width: 100%; max-width: 74px; aspect-ratio: 1; object-fit: cover; display: block; } .foot { margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; } .note { padding: 12px 16px; display: flex; align-items: center; }
 
 /* tour */
 .stages { grid-template-columns: repeat(4, 1fr); max-width: 1240px; } .stage { background: var(--c); padding: 16px; display: grid; gap: 12px; align-content: space-between; min-height: 250px; } .stage.shut { filter: saturate(.35) brightness(.72); } .rounds { display: grid; gap: var(--paint); background: var(--line); padding: var(--paint); } .rounds div { background: var(--c); padding: 7px 10px; display: flex; justify-content: space-between; gap: 8px; } .rounds .done { background: var(--line); color: var(--ink); } .rounds .now { background: var(--ball); color: var(--ink); font-weight: 600; } .trophy { color: var(--gold); font-weight: 600; }
@@ -71,8 +71,10 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 #stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border: var(--paint) solid var(--line); border-radius: 50%; opacity: .8; } #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: var(--line); }
 .versus { justify-content: flex-end; align-items: stretch; padding-left: 0 !important; padding-right: 0 !important; } .versus > div { background: var(--court); border-top: var(--tape) solid var(--line); padding: 16px var(--right) 20px var(--left); display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
 
+.cine #gold, .cine #speed, .cine #hint, .cine #grade { visibility: hidden; }
+
 /* the selection ball */
-#marker { position: absolute; left: 0; top: 0; width: 28px; height: 28px; will-change: transform; } #marker svg { position: absolute; inset: 0; } #marker circle { fill: var(--ball); } #marker path { fill: none; stroke: var(--line); stroke-width: 3; } #marker u { position: absolute; left: 3px; right: 3px; bottom: -5px; height: 9px; border-radius: 50%; background: rgb(0 0 0 / .38); }
+#marker { position: absolute; left: 0; top: 0; width: 28px; height: 28px; will-change: transform; } #marker svg { position: absolute; inset: 0; } #marker circle { fill: var(--ball); stroke: var(--ink); stroke-width: 2; } #marker path { fill: none; stroke: var(--line); stroke-width: 3; } #marker u { position: absolute; left: 3px; right: 3px; bottom: -5px; height: 9px; border-radius: 50%; background: rgb(0 0 0 / .38); }
 
 @media (max-width: 860px) { .stages { grid-template-columns: 1fr 1fr; } .stage { min-height: 200px; } }
 @media (max-width: 700px) and (orientation: portrait) {

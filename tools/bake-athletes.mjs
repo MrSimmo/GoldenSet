@@ -158,9 +158,9 @@ function bodyParts(type) {
       d = smax(d, -Math.max((k - 1) * rz * 0.86 + 0.019 - 0.02 * saturate((hemY + 0.04 - y) / 0.04) + saturate((y - hemY - 0.05) / 0.12) * 0.2, y - hemY - 0.17), 0.003);
       return smax(d, y - top, 0.008);
     }, [-0.28, hemY - 0.03, -0.26], [0.28, top + 0.03, 0.27], 0.0085, 'skirt');
-    put('under', mirror((x, y, z) => { let d = smin(leg(x, y, z), ell(x, y, z, 0, hip - 0.045, 0.006, 0.120, 0.055, 0.086), 0.04) - 0.004; d = smax(d, hip - 0.150 - y, 0.004); return smax(d, y - hip + 0.108, 0.01); }), [-0.22, hip - 0.18, -0.15], [0.22, hip - 0.02, 0.16], 0.0105, 'legs');
+    put('under', mirror((x, y, z) => { let d = smin(leg(x, y, z), ell(x, y, z, 0, hip - 0.045, 0.006, 0.120, 0.055, 0.086), 0.04) - 0.004; d = smax(d, hip - 0.215 - y, 0.004); return smax(d, y - hip + 0.108, 0.01); }), [-0.22, hip - 0.25, -0.15], [0.22, hip - 0.02, 0.16], 0.0105, 'legs');
   }
-  const cut = f ? hip - 0.125 : hip - 0.215, sock = f ? 0.165 : 0.212;
+  const cut = f ? hip - 0.195 : hip - 0.215, sock = f ? 0.165 : 0.212;
   put('skin', mirror((x, y, z) => smax(smax(leg(x, y, z), y - cut, 0.004), sock - 0.02 - y, 0.004)), [-0.22, sock - 0.04, -0.13], [0.22, cut + 0.02, 0.14], 0.0088, 'legs');
   put('sock', mirror((x, y, z) => {
     let d = leg(x, y, z) - 0.0052 - 0.0012 * Math.sin(Math.atan2(z - an[2], x - an[0]) * 24) * smoothstep(sock - 0.09, sock - 0.05, y);
@@ -346,11 +346,11 @@ function weigh(kind, type, p) {
   };
   const leg = (v, s) => { const sh = smoothstep(0.055, -0.055, y - j.shinR[1]), ft = smoothstep(0.150, 0.100, y), to = smoothstep(-0.085, -0.140, z) * ft; put('thigh' + s, v * (1 - sh)); put('shin' + s, v * sh * (1 - ft)); put('foot' + s, v * ft * (1 - to)); put('toe' + s, v * to); };
   if (kind === 'upper' || kind === 'shirt') {
-    const off = len(x - A[0] - a * D, y - A[1] + a * D, z - A[2]), arm = smoothstep(-0.055, 0.055, a) * smoothstep(0.125, 0.085, off) * smoothstep(o.sh - 0.30, o.sh - 0.20, y + Math.max(0, x - A[0])), cl = (1 - arm) * 0.75 * smoothstep(0.045, 0.125, x) * smoothstep(o.sh - 0.13, o.sh - 0.01, y);
+    const off = len(x - A[0] - a * D, y - A[1] + a * D, z - A[2]), arm = smoothstep(-0.055, 0.055, a) * smoothstep(0.125, 0.085, off) * smoothstep(o.sh - 0.30, o.sh - 0.20, y + Math.max(0, x - A[0])) * (kind === 'shirt' && type === 'f' ? 0.18 : 1), cl = (1 - arm) * (kind === 'shirt' && type === 'f' ? 0.55 : 0.75) * smoothstep(0.045, 0.125, x) * smoothstep(o.sh - 0.13, o.sh - 0.01, y);
     limb(arm); put('clav' + sd, cl); trunk(1 - arm - cl);
   } else if (kind === 'arm') limb(1);
   else if (kind === 'legs' || kind === 'skirt') {
-    const top = kind === 'skirt' ? 0.62 * smoothstep(o.hip + 0.05, o.hip - 0.19, y) : smoothstep(o.hip + 0.035, o.hip - 0.105, y), half = 0.5 + 0.5 * smoothstep(0, kind === 'skirt' ? 0.10 : 0.035, x);
+    const top = kind === 'skirt' ? 0.86 * smoothstep(o.hip + 0.06, o.hip - 0.12, y) : smoothstep(o.hip + 0.035, o.hip - 0.105, y), half = 0.5 + 0.5 * smoothstep(0, kind === 'skirt' ? 0.10 : 0.035, x);
     put('hips', 1 - top); leg(top * half, sd); leg(top * (1 - half), R ? 'L' : 'R');
   } else if (kind === 'handR' || kind === 'handL') put(kind, 1);
   else if (kind === 'head' || kind === 'tail') {
