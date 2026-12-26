@@ -1,7 +1,7 @@
 ---
 id: TEN-001
 title: Build "Golden Set", an offline-first 3D tennis game
-status: in-progress
+status: for-review
 priority: P0
 created: 2026-12-26
 updated: 2026-12-26
@@ -18,19 +18,19 @@ Operator brief, 2026-12-26: "fantastic top notch polished web app tennis game �
 Empty repository at the start. The sibling project FallLine proved the platform pattern (vendored three.js r188, no bundler, cache-first service worker).
 
 ## Acceptance criteria
-- [ ] AC1 — The game boots to its title and plays a point on Chromium with WebGPU, Chromium with WebGL 2, and WebKit.
-- [ ] AC2 — Scoring follows the rules of tennis: points, deuce, advantage, games, sets, tie-breaks, serve order, faults, double faults, lets and changes of ends.
-- [ ] AC3 — A match can be played with keyboard only, keyboard and mouse, touch, or gamepad. Every menu works with each of them.
-- [ ] AC4 — Drive, slice, lob, drop shot, volley, smash and three kinds of serve each have a distinct ball flight. Good timing gives more pace and accuracy than poor timing.
-- [ ] AC5 — Opponents have distinct styles, and stronger ones beat weaker ones in simulated matches. Rallies between equal opponents average 3 to 12 shots.
-- [ ] AC6 — Four venues (sea-cliff hard court, clay, grass, night rooftop) look different and bounce differently.
-- [ ] AC7 — Modes: Tour, Quick match, Practice drills, and a Locker for choosing player and kit.
-- [ ] AC8 — After one online visit the game loads and plays with the network off and the server gone. It makes no request to any other origin, and no cached file expires.
-- [ ] AC9 — It runs from a sub-path such as `/<repo>/` with no build step, so a push to GitHub Pages is enough.
-- [ ] AC10 — Four quality tiers are chosen by device and can be changed in Settings. On this M4 Pro the top tier holds 60 fps or more during a rally at 2560×1440 output.
-- [ ] AC11 — Progress, settings and kit survive a reload; a corrupt save does not stop the game from starting.
-- [ ] AC12 — Layout works from 320×568 to 2560×1440, portrait and landscape, with safe-area insets, touch targets of at least 44 px, visible keyboard focus and reduced-motion support.
-- [ ] AC13 — Notable points can be replayed in slow motion, and very close line calls show where the ball landed.
+- [x] AC1 — The game boots to its title and plays a point on Chromium with WebGPU, Chromium with WebGL 2, and WebKit.
+- [x] AC2 — Scoring follows the rules of tennis: points, deuce, advantage, games, sets, tie-breaks, serve order, faults, double faults, lets and changes of ends.
+- [x] AC3 — A match can be played with keyboard only, keyboard and mouse, touch, or gamepad. Every menu works with each of them.
+- [x] AC4 — Drive, slice, lob, drop shot, volley, smash and three kinds of serve each have a distinct ball flight. Good timing gives more pace and accuracy than poor timing.
+- [x] AC5 — Opponents have distinct styles, and stronger ones beat weaker ones in simulated matches. Rallies between equal opponents average 3 to 12 shots.
+- [x] AC6 — Four venues (sea-cliff hard court, clay, grass, night rooftop) look different and bounce differently.
+- [x] AC7 — Modes: Tour, Quick match, Practice drills, and a Locker for choosing player and kit.
+- [x] AC8 — After one online visit the game loads and plays with the network off and the server gone. It makes no request to any other origin, and no cached file expires.
+- [x] AC9 — It runs from a sub-path such as `/<repo>/` with no build step, so a push to GitHub Pages is enough.
+- [x] AC10 — Four quality tiers are chosen by device and can be changed in Settings. On this M4 Pro the top tier holds 60 fps or more during a rally at 2560×1440 output.
+- [x] AC11 — Progress, settings and kit survive a reload; a corrupt save does not stop the game from starting.
+- [x] AC12 — Layout works from 320×568 to 2560×1440, portrait and landscape, with safe-area insets, touch targets of at least 44 px, visible keyboard focus and reduced-motion support.
+- [x] AC13 — Notable points can be replayed in slow motion, and very close line calls show where the ball landed.
 
 ## Constraints
 - No dependency beyond three.js (named by the operator) and one bundled OFL font.
@@ -83,3 +83,47 @@ Audio at 48 kHz: a convolver refuses a buffer at another sample rate, and the ex
 
 ### 2026-12-26 07:49 — Opus 5.6 — Finding
 Shader compilation took 5 of 6 seconds at boot. Compiling the scene pass in parallel (`Gfx.compile`) brought a cold start on this M4 Pro to 0.8 s and removed stutter on first camera cuts.
+
+### 2026-12-26 08:15 — Opus 5.6 — Finding
+Attack pass (fresh subagent, effort high, at 0e2cf2b) reported 4 high, 10 medium and 14 low defects. All were fixed, as were two of its five suspicions (double faults now get a line review; lets no longer count as first serves) plus the pause button in the intro and a notice when a browser refuses to save. Worst: graphics memory grew about 210 MB per change of venue; hints hid the player on phones; the women's tops were open at the side; double-clicking "Leave the court" left extra players on court; a second window could wipe progress. Guards: `tests/attack.spec.mjs`.
+
+### 2026-12-26 08:15 — Opus 5.6 — Decision
+**TEN-001 D7:** The women's vest became a fitted tee with the same construction as the men's shirt, and no skin is modelled beneath either. **Rejected:** repairing the arm openings (fragile in every pose). **Review:** none
+
+### 2026-12-26 08:15 — Opus 5.6 — Decision
+**TEN-001 D8:** "Short set" now ends at three games, even 3–2, so the words on screen are true. **Rejected:** a two-game lead with a tie-break at three all. **Review:** none
+
+### 2026-12-26 08:15 — Opus 5.6 — Test evidence
+Commands: `node --test tests/sim/*.test.mjs`, `playwright test`, `node tools/perf.mjs` (GPU waited for after every frame, M4 Pro, Ultra)
+```
+# tests 27
+# pass 27
+# fail 0
+  62 passed (55.6s)
+cove {"size":"2560x1440","median":8.5,"p95":9.1,"max":14.4,"fps":118,"calls":108,"tris":1272841}
+pineta {"size":"2560x1440","median":9.6,"p95":10.5,"max":16.5,"fps":104,"calls":105,"tris":1910194}
+lawn {"size":"2560x1440","median":9.7,"p95":10.3,"max":14.5,"fps":103,"calls":123,"tris":1881042}
+skyline {"size":"2560x1440","median":10.3,"p95":10.9,"max":15.2,"fps":97,"calls":157,"tris":2111948}
+cold start: booted in 586 ms
+league (hard): rally mean 7.23, equal opponents 7.76, first serve in 67%
+```
+| Criterion | Guard |
+|---|---|
+| AC1 | boot.spec: WebGPU and WebGL 2 at low and ultra, WebKit |
+| AC2 | score.test, match.test, "ends change" |
+| AC3 | input.spec: keyboard, mouse, touch, simulated gamepad, menus included |
+| AC4, AC5, AC6 | physics.test, match.test |
+| AC7 | modes.spec, drill.test |
+| AC8, AC9 | platform.spec: server killed, network off, clock a year on, served from a sub-path |
+| AC10 | platform.spec for the choice of tier; frame times above |
+| AC11 | platform.spec: reload, five kinds of broken save, storage refused |
+| AC12 | layout.spec: nine sizes by nine screens, and four in play |
+| AC13 | modes.spec: "close calls" |
+
+### 2026-12-26 08:15 — Opus 5.6 — What shipped
+Behaviour: a complete 3D tennis game. Four venues with their own bounce and light, eight players, a four-tournament tour, quick matches, three practice modes, a locker with kits to earn, replays, line reviews, synthesised sound and music. Installs as a PWA and plays offline for good.
+Files: whole repository; see README "Code".
+Commits: `git log main..ticket/TEN-001-golden-set`
+Verified by: the suites above, screenshots of every venue and screen read back against DESIGN.md, and the attack pass.
+Known limits: never run on a real phone, tablet or physical gamepad; nobody has listened to the sound or music; safe-area insets only simulated; at 200% browser text size the "Practice" label clips.
+Follow-ups: none opened.
