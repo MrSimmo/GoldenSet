@@ -116,7 +116,8 @@ export class Animator {
       const lib = LIB[stroke.name]; tc = stroke.tc; const tau = -tc;
       if (this.stroke !== stroke.id) { this.stroke = stroke.id; this.strokeRate = clamp(1.6 / Math.max(0.12, tc), 5.5, 16); }
       const fade = 1 - smoothstep(lib.out - 0.22, lib.out + 0.06, tau);
-      this.w = tau > 0 ? Math.min(Math.max(this.w, 0.9), 1) * 1 : damp(this.w, 1, this.strokeRate, dt); const w = Math.min(this.w, fade) * (tau > lib.out + 0.06 ? 0 : 1);
+      // However late the swing began, it is fully in charge by contact.
+      this.w = tau > 0 ? 1 : Math.max(damp(this.w, 1, this.strokeRate, dt), smoothstep(-0.17, -0.015, tau)); const w = Math.min(this.w, fade) * (tau > lib.out + 0.06 ? 0 : 1);
       if (tau > lib.out) this.w = 0;
       stance = w > 0.15 && tau < 0.30 ? STANCE[lib.stance] : STANCE.ready;
       const T = samplePose(stroke.name, tau, this.tmp), at = toLocal(t2, ...stroke.at);
@@ -143,8 +144,11 @@ export class Animator {
     const hy = this.hipYaw + (1 - this.sw) * P[0] * RAD * (this.mood ? 1 : 0), reach = t4.copy(off).multiplyScalar(W);
     const bob = mv * (Math.cos(this.phase * Math.PI * 4) * 0.026 * (0.4 + run)) - run * 0.03;
     const hips = p.hips.set(reach.x * 0.42 - this.lean.x * 0.10, this.hipH - P[4] * this.k + bob + hopY - Math.min(0.24, Math.hypot(reach.x, reach.z) * 0.26), P[5] * this.k + reach.z * 0.42);
+    // Serves and smashes leave the ground by whatever the arm alone cannot reach.
+    let jump = 0; if (stroke && (stroke.name === 'serve' || stroke.name === 'smash') && W > 0.01) { const high = this.pose[NF + 1] + off.y, shoulder = this.hipH - P[4] * this.k + (bd.armR.y - bd.hips.y) + 0.05; jump = clamp(high - shoulder - (this.len.ua + this.len.fa) * 0.74, 0, 0.55) * W; }
     // Never stretch the legs past their length.
     for (const f of this.feet) { toLocal(t2, f.x, 0, f.z); const dx = t2.x - hips.x - f.side * 0.09, dz = t2.z - hips.z, flat = dx * dx + dz * dz, L = (this.len.th + this.len.sh) * 0.995; if (f.t >= 1 && flat < L * L) { const top = Math.sqrt(L * L - flat) + 0.088 + (this.hipH - bd.thighR.y) + (f.pitch < 0 ? 0.08 : 0.055); hips.y = Math.min(hips.y, Math.max(top, 0.5)); } }
+    hips.y += jump; hopY += jump;
     e0.set(-(P[2] * 0.35 * RAD) - this.lean.z * -0.55, hy, -P[3] * 0.4 * RAD - this.lean.x * 0.5 + pump * mv * 0.05); q.hips.setFromEuler(e0);
     const chestYaw = lerp(P[1] * RAD, P[1] * RAD, 1); e0.set(-(P[2] * RAD) + this.lean.z * 0.75 + clamp(reach.z * 0.55, -0.4, 0.4) - Math.max(0, -reach.y) * 0.4 + 0.008 * Math.sin(this.time * 1.9), chestYaw, -P[3] * RAD - this.lean.x * 0.75 - clamp(reach.x * 0.50, -0.45, 0.45)); q.chest.setFromEuler(e0);
     q.spine.copy(q.hips).slerp(q.chest, 0.5);

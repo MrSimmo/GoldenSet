@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { lerp } from '../core/math.js';
 import { STEP } from '../sim/court.js';
-import { CONTACT_H } from '../sim/match.js';
+import { contactHeight } from '../sim/match.js';
 import { Animator } from '../athlete/animator.js';
 import { buildAthlete, paint } from '../athlete/model.js';
 import { buildRacket } from '../athlete/racket.js';
@@ -19,7 +19,7 @@ export class Body {
   update(dt, m, p, tick, alpha, flip, watch) {
     const s = this.state; s.x = lerp(this.prev.x, p.x, alpha) * flip; s.z = lerp(this.prev.z, p.z, alpha) * flip; s.vx = p.vx * flip; s.vz = p.vz * flip; s.yaw = this.yaw(p, flip); this.pos.set(s.x, 0, s.z);
     let k = null;
-    if (m.phase === 'toss' && m.serve.by === p.i) k = this.stroke(m.contactTick, 'serve', (p.x + p.right * p.hand * 0.16) * flip, CONTACT_H, (p.z - p.side * 0.42) * flip, tick);
+    if (m.phase === 'toss' && m.serve.by === p.i) k = this.stroke(m.contactTick, 'serve', (p.x + p.right * p.hand * 0.16) * flip, contactHeight(p), (p.z - p.side * 0.42) * flip, tick);
     else if (p.plan && (p.plan.tick - tick) * STEP < 0.95) { const c = p.plan; k = this.stroke(c.tick, strokeFor(c.stroke, p.want, c.bounces === 0), c.x * flip, c.y, c.z * flip, tick); }
     else if (p.lastStroke && p.hitTick === p.lastStroke.tick && (tick - p.lastStroke.tick) * STEP < 0.75) { const l = p.lastStroke; k = this.stroke(l.tick, strokeFor(l.stroke, l.shot, l.volley), l.x * flip, l.y, l.z * flip, tick); }
     this.anim.update(dt, s, k, watch);

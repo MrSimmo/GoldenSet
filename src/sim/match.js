@@ -7,7 +7,8 @@ import { GRADES, LEAD, LUNGE, Player, TOSS, gradeOf } from './player.js';
 import { Score } from './score.js';
 
 const TOSS_UP = 0.36; // seconds after pressing that the ball leaves the hand
-export const CONTACT_H = 2.72;
+const REACH = 2.7; // for a player whose own reach is not given
+export const contactHeight = (p) => p.spec.reach || REACH;
 
 export class Match {
   // players: [{ stats, left }], controllers: [{ update(match, player) }], timing: "perfect" half-widths,
@@ -104,7 +105,7 @@ export class Match {
     if (t < TOSS_UP) { this.holdBall(); this.ball.y = 1.02 + 0.75 * saturate(t / TOSS_UP) ** 2; }
     else {
       // The toss peaks just before contact, a little in front of the server.
-      const k = (t - TOSS_UP) / (TOSS - TOSS_UP), dur = TOSS - TOSS_UP, y0 = 1.77, v0 = (CONTACT_H - y0) / dur + 0.5 * 9.81 * dur;
+      const k = (t - TOSS_UP) / (TOSS - TOSS_UP), dur = TOSS - TOSS_UP, y0 = 1.77, v0 = (contactHeight(p) - y0) / dur + 0.5 * 9.81 * dur;
       this.ball.y = y0 + v0 * k * dur - 0.5 * 9.81 * (k * dur) ** 2;
       this.ball.x = p.x + p.right * p.hand * lerp(-0.32, 0.16, k); this.ball.z = p.z - p.side * lerp(0.35, 0.42, k);
     }

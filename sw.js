@@ -2,7 +2,7 @@
 // from that store first, always. Nothing expires and nothing is checked with a server, so an installed
 // copy keeps working for as long as the browser keeps its data.
 /* precache:start */
-const VERSION = 'b278a5f6f512';
+const VERSION = '5c1253f4a726';
 const FILES = [
  "index.html",
  "manifest.webmanifest",

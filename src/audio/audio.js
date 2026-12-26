@@ -10,7 +10,9 @@ export class Audio {
   constructor(store) { this.s = store.data.settings; this.buf = {}; this.ready = false; this.loops = {}; this.r = new Rng(9); this.voice = null; this.musicOn = false; this.tension = 0; }
   // Sounds are computed up front; the context itself has to wait for a gesture.
   prepare() { try { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.onmessage = (e) => { if (!e.data) { w.terminate(); this.ready = true; this.onReady?.(); return; } this.raw ||= {}; this.raw[e.data[0]] = e.data[1]; if (this.ctx) this.convert(); }; w.onerror = () => w.terminate(); } catch { /* no workers: play silently */ } }
-  convert() { for (const [n, ch] of Object.entries(this.raw || {})) { const b = this.ctx.createBuffer(ch.length, ch[0].length, SR); ch.forEach((c, i) => b.copyToChannel(c, i)); this.buf[n] = b; delete this.raw[n]; if (n === 'hall') this.rev.buffer = b; } this.settle(); }
+  convert() { for (const [n, ch] of Object.entries(this.raw || {})) { const b = this.ctx.createBuffer(ch.length, ch[0].length, SR); ch.forEach((c, i) => b.copyToChannel(c, i)); this.buf[n] = b; delete this.raw[n]; if (n === 'hall') this.rev.buffer = this.fitted(ch); } this.settle(); }
+  // A convolver only takes a buffer at the device's own rate, which is often 48 kHz.
+  fitted(ch) { const c = this.ctx, k = SR / c.sampleRate, n = Math.floor(ch[0].length / k), b = c.createBuffer(ch.length, n, c.sampleRate); ch.forEach((s, i) => { const d = b.getChannelData(i); for (let j = 0; j < n; j++) { const x = j * k, a = Math.floor(x); d[j] = s[a] + ((s[a + 1] || 0) - s[a]) * (x - a); } }); return b; }
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' })), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
