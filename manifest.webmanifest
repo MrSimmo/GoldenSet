@@ -1,0 +1,9 @@
+{
+  "id": "./", "name": "Golden Set", "short_name": "Golden Set", "description": "A 3D tennis game that plays offline for good.",
+  "start_url": "./index.html", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any",
+  "background_color": "#2546a8", "theme_color": "#0f1b42", "categories": ["games", "sports"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }, { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

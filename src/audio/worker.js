@@ -1,0 +1,12 @@
+// Computes the sound buffers away from the main thread, so the game keeps drawing meanwhile.
+import * as S from './synth.js';
+const JOBS = {
+  ...Object.fromEntries([1, 2, 3, 4].map((i) => ['hit' + i, () => S.strike(i, { power: 0.8 })])), ...Object.fromEntries([1, 2].map((i) => ['soft' + i, () => S.strike(20 + i, { power: 0.35, dull: 0.25 })])), ...Object.fromEntries([1, 2].map((i) => ['slice' + i, () => S.strike(30 + i, { power: 0.45, brush: 1, dull: 0.2 })])), ...Object.fromEntries([1, 2].map((i) => ['smash' + i, () => S.strike(40 + i, { power: 1.3 })])), frame: () => S.strike(50, { power: 0.5, dull: 1 }),
+  ...Object.fromEntries(['hard', 'night', 'clay', 'grass'].flatMap((s) => [1, 2, 3].map((i) => ['b-' + s + i, () => S.bounce(i * 5 + 1, s)]))),
+  net: () => S.thud(3), cord: () => S.tick(4), ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => ['squeak' + i, () => S.squeak(i * 3)])), ...Object.fromEntries([1, 2, 3].map((i) => ['step' + i, () => S.step(i)])), ...Object.fromEntries([1, 2, 3].map((i) => ['pad' + i, () => S.step(i + 9, true)])), slide1: () => S.slide(1), slide2: () => S.slide(2), swish1: () => S.swish(1), swish2: () => S.swish(2),
+  clap: () => S.applause(5, 260, 8), clapfew: () => S.applause(4, 24, 9), ooh: () => S.voices(1.5, 34, 3, { f0: 215, f1: 175, vowel: 'oo' }), aww: () => S.voices(1.9, 34, 4, { f0: 220, f1: 135, vowel: 'oo', attack: 0.16 }), cheer: () => S.voices(2.6, 46, 5, { f0: 250, f1: 320, vowel: 'ah', rough: 0.28, spread: 0.7 }), yeah: () => S.voices(1.5, 22, 6, { f0: 290, f1: 230, vowel: 'eh', rough: 0.2 }),
+  murmur: () => S.murmur(7, 30, 7), sea: () => S.waves(11, 2), park: () => S.hush(6, 3, 500), city: () => S.hush(7, 5, 130), ...Object.fromEntries([1, 2, 3, 4].map((i) => ['bird' + i, () => S.chirp(i * 9)])), gull1: () => S.chirp(3, 'gull'), hall: () => S.hall(1.7, 6),
+  shaker1: () => S.shaker(1, false), shaker2: () => S.shaker(2, true), rim: () => S.rim(3), ...Object.fromEntries([36, 38, 40, 41, 43, 45, 48, 50].map((n) => ['bass' + n, () => S.bass(n)])), ...Object.fromEntries([52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74].map((n) => ['gtr' + n, () => S.pluck(n, 1.3, 0.45)])), ...Object.fromEntries([64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 88].map((n) => ['vib' + n, () => S.vibes(n)])),
+};
+for (const [name, f] of Object.entries(JOBS)) { const b = f().map((c) => (c.byteOffset || c.byteLength !== c.buffer.byteLength ? c.slice() : c)); postMessage([name, b], b.map((c) => c.buffer)); }
+postMessage(null);
