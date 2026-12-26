@@ -63,7 +63,7 @@ const MOODS = {
   slump: (t) => ({ ...READY, hip: 4, chest: 8 * Math.sin(t * 0.8), lean: 27, sink: 0.05, r: [0.30, 0.84, -0.14], s: [0.05, -0.88, -0.46], m: [0.95, 0.1, 0], l: [-0.20, 1.00, -0.02] }),
   shrug: (t) => { const k = Math.sin(Math.min(1, t / 0.9) * Math.PI); return { ...READY, lean: -2, sink: 0.02, hip: 0, chest: 10 * Math.sin(t), r: [0.44, 0.96 + 0.10 * k, -0.16], s: [0.55, 0.10, -0.82], m: [0.2, 0.95, 0], l: [-0.46, 0.96 + 0.12 * k, -0.18] }; },
   wave: (t) => ({ ...READY, lean: 0, sink: 0.01, hip: 14 * Math.sin(t * 0.7), chest: 22 * Math.sin(t * 0.7), r: [0.30, 0.92, -0.14], s: [0.0, -0.5, -0.86], m: [0.95, 0.1, 0], l: [-0.34 + 0.09 * Math.sin(t * 7), 1.90, -0.10] }),
-  hold: () => ({ ...READY, lean: -3, sink: 0.0, hip: -14, chest: -10, r: [0.20, 1.06, -0.26], s: [-0.42, 0.90, -0.05], m: [0.35, 0.10, -0.93], l: 'on' }),
+  hold: (t) => ({ ...READY, lean: -2, tilt: 2, sink: 0.012 + 0.004 * Math.sin(t * 1.7), hip: 12, chest: 7 + 2 * Math.sin(t * 0.8), r: [0.33, 1.02, -0.20], s: [0.40, 0.91, 0.06], m: [0.25, -0.05, -0.96], l: [-0.27, 0.99, -0.03] }),
 };
 
 export class Animator {

@@ -2,9 +2,9 @@
 import { ROSTER } from '../sim/roster.js';
 
 export const LEVELS = {
-  relaxed: { name: 'Relaxed', note: 'Slower balls, kinder timing', skill: -0.16, pace: 0.86, window: 0.085, steady: 0.55 },
-  standard: { name: 'Standard', note: 'A fair match', skill: 0, pace: 0.95, window: 0.062, steady: 0.75 },
-  expert: { name: 'Expert', note: 'Full speed, no favours', skill: 0.14, pace: 1.04, window: 0.045, steady: 1 },
+  relaxed: { name: 'Relaxed', note: 'Slower balls, kinder timing', skill: -0.34, pace: 0.86, window: 0.085, steady: 0.55 },
+  standard: { name: 'Standard', note: 'A fair match', skill: -0.20, pace: 0.95, window: 0.062, steady: 0.75 },
+  expert: { name: 'Expert', note: 'Full speed, no favours', skill: -0.08, pace: 1.04, window: 0.045, steady: 1 },
 };
 export const STAGES = [
   { venue: 'cove', title: 'Cala Rossa Open', foes: [0, 1, 2] }, { venue: 'pineta', title: 'Pineta Clay Cup', foes: [1, 3, 4] },
@@ -13,6 +13,10 @@ export const STAGES = [
 export const ROUNDS = ['First round', 'Semi-final', 'Final'];
 // Your own player never turns up on the other side of the net.
 export function opponent(stage, round, mine) { const list = ROSTER.filter((p) => p.id !== mine); return list[Math.min(list.length - 1, STAGES[stage].foes[round])]; }
+
+// Every title won makes your player a little better at everything.
+export const GAIN = 0.07;
+export const trained = (p, titles) => ({ ...p, stats: Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, Math.min(1, v + GAIN * titles)])) });
 
 export const KITS = [
   { name: 'Riviera', need: null, shirt: '#f6f3e8', second: '#e0654a', trim: '#22357c', shorts: '#26376f', shoe: '#ffffff', pattern: 1, racket: ['#d8432f', '#ffffff'] },

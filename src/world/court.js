@@ -87,6 +87,25 @@ export class Marks {
   clear() { for (let i = 0; i < this.max; i++) this.b.setW(i, 0); this.b.needsUpdate = true; }
 }
 
+// Grass you can see the blades of. A square patch of them travels with a low camera; each blade keeps its
+// own place on the lawn, so nothing slides. From the high playing view it is switched off.
+export class Lawn {
+  constructor(colors, tier) {
+    const n = Math.round(150000 * tier.grass), SIZE = 11, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.62, 0.55, 0, 0.62, 0.55, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(5).fill([0, 1, 0]).flat(), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]); g.instanceCount = n;
+    const seed = new Float32Array(n * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); this.at = uniform(new THREE.Vector2());
+    const S = attribute('seed', 'vec4'), P = positionGeometry, m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.62 }), inner = lin(colors.inner), outer = lin(colors.outer);
+    // Wrap the fixed lattice position into the patch round the camera.
+    const base = S.xy.mul(SIZE), p = base.add(floor(this.at.sub(base).div(SIZE).add(0.5)).mul(SIZE)).toVar(), d = length(p.sub(this.at)).div(SIZE * 0.5), edge = smoothstep(1.0, 0.55, d);
+    const N2 = noise(p.mul(0.31)).level(0), way = step(0.5, fract(p.x.div(2.742).add(0.25))).mul(2.0).sub(1.0), b = abs(abs(p.y).sub(COURT.L + 0.35)), worn = exp(b.mul(b).mul(-0.45)).mul(exp(p.x.mul(p.x).mul(-0.055))), bare = saturate(worn.mul(1.35).mul(smoothstep(0.30, 0.62, N2.r.mul(0.6).add(noise(p.mul(2.3)).level(0).r.mul(0.5)))));
+    const on = step(abs(p.x), 9.5).mul(step(abs(p.y), 18.4)), h = S.z.mul(0.013).add(0.013).mul(bare.mul(-0.75).add(1.0)).mul(edge).mul(on), a = S.w.mul(6.2832), wide = float(0.0021).mul(S.z.mul(0.5).add(0.75)), t = P.y.mul(P.y), gust = sin(time.mul(1.6).add(p.x.mul(1.7)).add(p.y.mul(0.9))).mul(0.0022);
+    m.positionNode = still(vec3(p.x.add(cos(a).mul(P.x).mul(wide)).add(sin(a).mul(t).mul(h).mul(0.55)).add(gust.mul(t)), P.y.mul(h), p.y.add(sin(a).mul(P.x).mul(wide)).add(way.mul(t).mul(h).mul(0.8)).add(cos(a).mul(t).mul(h).mul(0.35))));
+    const line = (v, w) => step(abs(v), w), ax = abs(p.x), az = abs(p.y), paint = max(max(line(az.sub(COURT.L - 0.05), 0.05).mul(step(ax, COURT.DW)), max(line(ax.sub(COURT.W - 0.025), 0.025), line(ax.sub(COURT.DW - 0.025), 0.025)).mul(step(az, COURT.L))), max(line(az.sub(COURT.SERVICE - 0.025), 0.025).mul(step(ax, COURT.W)), line(p.x, 0.025).mul(step(az, COURT.SERVICE))));
+    const col = mix(outer, inner, step(ax, COURT.DW).mul(step(az, COURT.L)).mul(0.5).add(0.5)).mul(N2.r.mul(0.30).add(0.85)).mul(S.z.mul(0.5).add(0.75)); m.colorNode = mix(mix(col, vec3(0.42, 0.33, 0.17), bare.mul(0.6)), vec3(0.80, 0.81, 0.76), paint.mul(0.9)).toVarying().mul(P.y.mul(0.75).add(0.5)); m.normalNode = transformNormalToView(normalize(vec3(sin(a).mul(0.35), 1, cos(a).mul(0.35).add(way.mul(0.25)))));
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
+  }
+  update(cam, look) { const low = cam.position.y < 3.4; this.mesh.visible = low; if (low) { cam.getWorldDirection(look); this.at.value.set(cam.position.x + look.x * 4.2, cam.position.z + look.z * 4.2); } }
+}
+
 export class Net {
   constructor(post = '#2b3a34') {
     const W = COURT.POST, g = new THREE.PlaneGeometry(W * 2, 1, 160, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i) + 0.5; p.setXYZ(i, x, v * netHeight(x), 0); } g.computeVertexNormals();

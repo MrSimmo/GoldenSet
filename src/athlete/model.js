@@ -13,10 +13,15 @@ export function loadPart(name) {
     const res = await fetch(new URL(`../../assets/data/${name}.bin`, import.meta.url));
     if (!res.ok) throw new Error(`Could not load ${name}: ${res.status}`);
     const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const [n, ni] = new Uint32Array(buf, 0, 2), pad = (k) => (k + 3) & ~3; let at = 8;
-    const take = (T, len) => { const a = new T(buf, at, len); at = pad(at + a.byteLength); return a; };
-    const q = take(Int16Array, n * 3), m = take(Int8Array, n * 3), ao = take(Uint8Array, n), part = take(Uint8Array, n), si = take(Uint8Array, n * 4), sw = take(Uint8Array, n * 4), idx = take(Uint16Array, ni);
-    return { n, q, m, ao, part, si, sw, idx };
+    // Layout: see tools/bake-athletes.mjs.
+    const [n, ni] = new Uint32Array(buf, 0, 2), B = new Uint8Array(buf, 8), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = new Uint32Array(ni); let at = 0;
+    const wide = (len, put) => { let v = 0; for (let i = 0; i < len; i++) { const z = B[at + i] | (B[at + len + i] << 8); v += z & 1 ? -(z + 1) / 2 : z / 2; put(i, v); } at += len * 2; };
+    for (let c = 0; c < 3; c++) wide(n, (i, v) => { pos[i * 3 + c] = (v / 8191) * 2.2; });
+    for (let c = 0; c < 2; c++) { let v = 0; for (let i = 0; i < n; i++) { v = ((v + B[at++]) << 24) >> 24; nor[i * 3 + c] = v / 127; } }
+    for (let i = 0; i < n * 3; i += 3) { let x = nor[i], y = nor[i + 1]; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const l = Math.hypot(x, y, z) || 1; nor[i] = x / l; nor[i + 1] = y / l; nor[i + 2] = z / l; }
+    const ao = B.subarray(at, at + n), part = B.subarray(at + n, at + n * 2); at += n * 2;
+    for (const out of [si, sw]) for (let c = 0; c < 4; c++) for (let i = 0; i < n; i++) out[i * 4 + c] = B[at++];
+    wide(ni, (i, v) => { idx[i] = v; }); return { n, pos, nor, ao, part, si, sw, idx };
   })());
   return cache.get(name);
 }
@@ -26,7 +31,7 @@ export function joinGeometry(list) {
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), info = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), idx = new Uint32Array(ni);
   let v = 0, k = 0;
   for (const p of list) {
-    for (let i = 0; i < p.n * 3; i++) { pos[v * 3 + i] = (p.q[i] / 32767) * 2.2; nor[v * 3 + i] = p.m[i] / 127; }
+    pos.set(p.pos, v * 3); nor.set(p.nor, v * 3);
     for (let i = 0; i < p.n; i++) { info[(v + i) * 2] = p.part[i]; info[(v + i) * 2 + 1] = p.ao[i] / 255; }
     si.set(p.si, v * 4); for (let i = 0; i < p.n * 4; i++) sw[v * 4 + i] = p.sw[i] / 255;
     for (let i = 0; i < p.idx.length; i++) idx[k + i] = p.idx[i] + v;

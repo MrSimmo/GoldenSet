@@ -21,7 +21,7 @@ export class Director {
       P.set(this.sx * 0.42, h, d); A.set(this.sx * 0.30, 0.2, wide ? 1.0 : 1.6); fov = F; if (m === 'serve' && w.serving) { P.set(this.sx * 0.55, h * 0.82, d - 0.6); fov = F - 1.5; }
       const near = clamp((8 - Math.abs(w.me.z)) / 6, 0, 1); P.z -= near * 1.2; P.x *= f; P.z *= f; A.x *= f; A.z *= f; k = 5;
     } else if (m === 'title') {
-      const a = t * 0.045 + 0.55, r = 18.5 + Math.sin(t * 0.11) * 2.5; P.set(Math.sin(a) * r * 0.62, 2.6 + Math.sin(t * 0.09) * 1.0, Math.cos(a) * r); A.set(-0.6, 1.5, 0).lerp(w.ball, 0.12).lerp(w.me, 0.22); A.y = 1.4; fov = 38; k = 3; dof = 0.16; focus = P.distanceTo(w.me);
+      const a = 0.12 + 0.62 * Math.sin(t * 0.055), r = 19 + Math.sin(t * 0.11) * 2; P.set(Math.sin(a) * r * 0.62, 2.6 + Math.sin(t * 0.09) * 1.0, Math.cos(a) * r); A.set(-0.6, 1.5, 0).lerp(w.ball, 0.12).lerp(w.me, 0.22); A.y = 1.4; if (this.cam.aspect > 1.1) { const lx = A.z - P.z, lz = P.x - A.x; A.x += lx * 0.27; A.z += lz * 0.27; } fov = 38; k = 3; dof = 0.16; focus = P.distanceTo(w.me);
     } else if (m === 'locker') {
       const s = w.me, y = this.args.yaw || 0, d = this.cam.aspect < 0.8 ? 5.0 : 3.9, off = this.args.off || 0; P.set(s.x + Math.sin(y) * d, 1.35, s.z - Math.cos(y) * d); A.set(s.x + Math.cos(y) * off, (this.args.up ?? 0.98), s.z + Math.sin(y) * off); fov = 34; k = 7; dof = 1; focus = d;
     } else if (m === 'intro') { // sweep in low over the net, rise to the playing view

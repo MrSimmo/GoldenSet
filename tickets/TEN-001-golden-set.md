@@ -65,3 +65,21 @@ Base branch: main → `ticket/TEN-001-golden-set`
 
 ### 2026-12-26 07:00 — Opus 5.6 — Decision
 **TEN-001 D2:** the game is called "Golden Set": the tennis term for winning a set without losing a point, and an achievement in the game. **Reverse by:** changing the wordmark, manifest and title. **Review:** flagged
+
+### 2026-12-26 07:49 — Opus 5.6 — Decision
+**TEN-001 D3:** Timing is hold and release, with a tap always playing a safe shot and an unreleased button still hitting, weakly. **Rejected:** a single press (nothing to master), a mandatory release (punishes beginners). **Deciding factor:** playable at once at 12, with depth to grow into. **Review:** none
+
+### 2026-12-26 07:49 — Opus 5.6 — Decision
+**TEN-001 D4:** Athletes are sculpted as signed distance fields and baked to skinned meshes; strokes are authored poses bent by inverse kinematics so the strings meet the ball. **Rejected:** downloaded models and motion capture (licences, size, and a visible gap at contact). **Review:** none
+
+### 2026-12-26 07:49 — Opus 5.6 — Decision
+**TEN-001 D5:** The player steers optionally: they run to the ball by themselves unless steered. On by default on every device, can be switched off. **Deciding factor:** one-thumb play on a phone. **Review:** none
+
+### 2026-12-26 07:49 — Opus 5.6 — Decision
+**TEN-001 D6:** Each title won adds 0.07 to every rating of the player's character. **Rejected:** weaker late opponents. **Deciding factor:** in simulation a practised player on Standard won 0% of the last two finals without it. **Review:** none
+
+### 2026-12-26 07:49 — Opus 5.6 — Finding
+Audio at 48 kHz: a convolver refuses a buffer at another sample rate, and the exception stopped all sound and broke input tests. Most devices run at 48 kHz. Fixed in `Audio.fitted`; guard: every input test fails on console errors.
+
+### 2026-12-26 07:49 — Opus 5.6 — Finding
+Shader compilation took 5 of 6 seconds at boot. Compiling the scene pass in parallel (`Gfx.compile`) brought a cold start on this M4 Pro to 0.8 s and removed stutter on first camera cuts.

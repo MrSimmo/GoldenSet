@@ -1,0 +1,1 @@
+A material that places its own vertices must also set `positionPrevious`, or temporal anti-aliasing believes every vertex flew in from the origin and smears it. Wrap the position in `still()` from `src/world/build.js`. With `InstancedMesh`, start from `positionLocal`: `positionNode` replaces the instanced position, so `positionGeometry` puts every copy at the origin.

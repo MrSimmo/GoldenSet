@@ -1,8 +1,9 @@
 // Sculpts the players and writes assets/data/{body-m,body-f,<player>}.bin. Every garment and body part
 // is a signed distance field, meshed, given occlusion and skinned to the skeleton.
 //   node tools/bake-athletes.mjs [name …]     only those files
-// File (gzip): Uint32 vertices, Uint32 indices, Int16 position[3n] (±2.2 m), Int8 normal[3n], Uint8 occlusion[n],
-//   Uint8 part[n], Uint8 skinIndex[4n], Uint8 skinWeight[4n], Uint16 index[]. Each array starts on 4 bytes.
+// File (gzip): Uint32 vertices n, Uint32 indices k, then byte planes, because neighbouring vertices differ little:
+//   position (±2.2 m, 14 bit) as x, y, z differences, low bytes then high bytes; normal as two octahedral bytes,
+//   differences; occlusion; part; four skin indices; four skin weights; index differences, low then high bytes.
 import { availableParallelism } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -99,7 +100,7 @@ function bodyParts(type) {
     let n = cap(x, y, z, [0, sh - 0.04, 0.026], [0, sh + 0.13, 0.012], 0.060, 0.052);
     n = smin(n, smax(torso(ax, y, z), len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - 0.088, 0.01), 0.025);
     return Math.min(d, Math.max(n, y - sh - 0.115, sh - 0.09 - y));
-  }, [-0.62, sh - 0.46, -0.13], [0.62, sh + 0.125, 0.13], f ? 0.0088 : 0.0092, 'upper');
+  }, [-0.62, sh - 0.46, -0.13], [0.62, sh + 0.125, 0.13], f ? 0.0112 : 0.0118, 'upper');
 
   const collarR = f ? 0.066 : 0.071;
   // Opening at the neck. It has a floor, so it never cuts down into the body of the shirt.
@@ -129,7 +130,7 @@ function bodyParts(type) {
     const calm = smoothstep(sh + 0.02, sh - 0.10, y);
     return d + fold(x, y, z, 0.5 + 1.0 * calm * smoothstep(sh - 0.12, hip + 0.05, y));
   });
-  put('shirt', shirt, [-0.36, hem - 0.03, -0.17], [0.36, sh + 0.10, 0.18], 0.0092, 'shirt');
+  put('shirt', shirt, [-0.36, hem - 0.03, -0.17], [0.36, sh + 0.10, 0.18], 0.0118, 'shirt');
   if (!f) put('trim', (x, y, z) => { // ribbed collar, lying on the shirt
     const r = len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - collarR;
     return Math.max(smax(Math.abs(torso(Math.abs(x), y, z) - 0.0140) - 0.0030, Math.abs(r - 0.0055) - 0.0100, 0.004), sh - 0.10 - y) - 0.0022;
@@ -145,7 +146,7 @@ function bodyParts(type) {
       d = smax(d, -Math.max(r - 0.102 * saturate((hemY + 0.07 - y) / 0.07), y - hemY - 0.07), 0.004);
       d = smax(d, y - hip - 0.105, 0.01);
       return d + fold(x, y, z, 1.3);
-    }), [-0.25, hemY - 0.03, -0.16], [0.25, hip + 0.13, 0.17], 0.0092, 'legs');
+    }), [-0.25, hemY - 0.03, -0.16], [0.25, hip + 0.13, 0.17], 0.0120, 'legs');
   } else {
     const top = hip + 0.115, hemY = hip - 0.185;
     put('shorts', (x, y, z) => { // pleated skirt
@@ -157,17 +158,17 @@ function bodyParts(type) {
       d = smax(d, hemY + 0.006 * Math.sin(th * 13) - y, 0.005);
       d = smax(d, -Math.max((k - 1) * rz * 0.86 + 0.019 - 0.02 * saturate((hemY + 0.04 - y) / 0.04) + saturate((y - hemY - 0.05) / 0.12) * 0.2, y - hemY - 0.17), 0.003);
       return smax(d, y - top, 0.008);
-    }, [-0.28, hemY - 0.03, -0.26], [0.28, top + 0.03, 0.27], 0.0085, 'skirt');
-    put('under', mirror((x, y, z) => { let d = smin(leg(x, y, z), ell(x, y, z, 0, hip - 0.045, 0.006, 0.120, 0.055, 0.086), 0.04) - 0.004; d = smax(d, hip - 0.215 - y, 0.004); return smax(d, y - hip + 0.108, 0.01); }), [-0.22, hip - 0.25, -0.15], [0.22, hip - 0.02, 0.16], 0.0105, 'legs');
+    }, [-0.28, hemY - 0.03, -0.26], [0.28, top + 0.03, 0.27], 0.0098, 'skirt');
+    put('under', mirror((x, y, z) => { let d = smin(leg(x, y, z), ell(x, y, z, 0, hip - 0.045, 0.006, 0.120, 0.055, 0.086), 0.04) - 0.004; d = smax(d, hip - 0.215 - y, 0.004); return smax(d, y - hip + 0.108, 0.01); }), [-0.22, hip - 0.25, -0.15], [0.22, hip - 0.02, 0.16], 0.0130, 'legs');
   }
   const cut = f ? hip - 0.195 : hip - 0.215, sock = f ? 0.165 : 0.212;
-  put('skin', mirror((x, y, z) => smax(smax(leg(x, y, z), y - cut, 0.004), sock - 0.02 - y, 0.004)), [-0.22, sock - 0.04, -0.13], [0.22, cut + 0.02, 0.14], 0.0088, 'legs');
+  put('skin', mirror((x, y, z) => smax(smax(leg(x, y, z), y - cut, 0.004), sock - 0.02 - y, 0.004)), [-0.22, sock - 0.04, -0.13], [0.22, cut + 0.02, 0.14], 0.0118, 'legs');
   put('sock', mirror((x, y, z) => {
     let d = leg(x, y, z) - 0.0052 - 0.0012 * Math.sin(Math.atan2(z - an[2], x - an[0]) * 24) * smoothstep(sock - 0.09, sock - 0.05, y);
     d = smin(d, cap(x, y, z, [an[0], an[1] + 0.03, an[2]], [an[0], an[1] - 0.02, an[2] - 0.02], 0.037, 0.036), 0.03);
     d -= 0.0022 * smoothstep(0.012, 0.004, Math.abs(y - sock + 0.018));
     return smax(smax(d, y - sock, 0.004), 0.075 - y, 0.01);
-  }), [-0.20, 0.05, -0.08], [0.20, sock + 0.02, 0.10], 0.0080, 'legs');
+  }), [-0.20, 0.05, -0.08], [0.20, sock + 0.02, 0.10], 0.0098, 'legs');
 
   // Shoes, longer than the foot: heel at +0.085, toe at -0.215.
   const cx0 = an[0] + 0.006, L = 1.0;
@@ -183,13 +184,13 @@ function bodyParts(type) {
     d = smin(d, smax(cap(x, y, z, [cx0, 0.128, -0.030], [cx0, 0.066, -0.118], 0.021, 0.024), y - 0.140, 0.006), 0.008); // tongue
     d -= 0.0022 * smoothstep(0.004, 0.0, Math.abs(u - 0.80 - 0.25 * Math.abs(x - cx0)) - 0.002) * smoothstep(0.02, 0.03, y);
     return smax(d, 0.026 - y, 0.004);
-  }), [-0.20, 0.01, -0.235], [0.20, 0.16, 0.115], 0.0072, 'legs');
+  }), [-0.20, 0.01, -0.235], [0.20, 0.16, 0.115], 0.0086, 'legs');
   put('sole', mirror((x, y, z) => {
     const u = saturate((0.085 - z) / 0.30), lift = 0.014 * smoothstep(0.80, 1, u) + 0.006 * smoothstep(0.10, 0, u), top = lerp(0.036, 0.028, u) + lift;
     let d = smax(last(x, z, 0.003), Math.abs(y - (top + lift) / 2) - (top - lift) / 2, 0.007);
     d += 0.0022 * smoothstep(0.003, 0.0, Math.abs(y - 0.016 - lift)); // foxing line
     return d;
-  }), [-0.20, -0.01, -0.235], [0.20, 0.06, 0.115], 0.0066, 'legs');
+  }), [-0.20, -0.01, -0.235], [0.20, 0.06, 0.115], 0.0082, 'legs');
   put('lace', mirror((x, y, z) => {
     let d = 1; for (let i = 0; i < 5; i++) { const t = i / 4, zz = lerp(-0.040, -0.112, t), yy = lerp(0.129, 0.083, t); d = Math.min(d, cap(x, y, z, [cx0 - 0.021, yy - 0.004, zz], [cx0 + 0.021, yy - 0.004, zz - 0.004], 0.0036)); }
     return d - 0.0008;
@@ -216,7 +217,7 @@ function bodyParts(type) {
     d = smin(d, cap(u, v, w, [0.046, 0.046, -0.020], [0.074, 0.040, -0.046], 0.0118, 0.0098), 0.006);
     // The handle itself is a separate mesh: leave room for it.
     return smax(d, 0.0150 - rr, 0.002) * k;
-  }, [H[0] - 0.05, H[1] - 0.17, -0.09], [H[0] + 0.15, H[1] + 0.07, 0.07], 0.0052, 'handR');
+  }, [H[0] - 0.05, H[1] - 0.17, -0.09], [H[0] + 0.15, H[1] + 0.07, 0.07], 0.0062, 'handR');
   const FING = [[-0.030, 0.90], [-0.010, 1.0], [0.011, 0.97], [0.031, 0.80]];
   put('skin', (x, y, z) => {
     const [u0, v0, w0] = local(-x, y, z), u = u0 / k, v = v0 / k, w = w0 / k;
@@ -229,7 +230,7 @@ function bodyParts(type) {
     d = smin(d, cap(u, v, w, [0.016, 0.026, -0.006], [0.052, 0.052, -0.016], 0.0150, 0.0115), 0.012);
     d = smin(d, cap(u, v, w, [0.052, 0.052, -0.016], [0.082, 0.058, -0.028], 0.0110, 0.0088), 0.005);
     return d * k;
-  }, [-H[0] - 0.20, H[1] - 0.20, -0.10], [-H[0] + 0.05, H[1] + 0.07, 0.07], 0.0052, 'handL');
+  }, [-H[0] - 0.20, H[1] - 0.20, -0.10], [-H[0] + 0.05, H[1] + 0.07, 0.07], 0.0062, 'handL');
 
   const wrist = (side) => (x, y, z) => { const a = along(side * x, y, z) - o.ua - o.fa, r = armR(side * x, y, z + 0.004); return smax(Math.abs(r - 0.0325 * k) - 0.0055, Math.abs(a + 0.052) - 0.034, 0.007) + 0.0008 * n3(x * 90, y * 90, z * 90); };
   put('band', wrist(1), [H[0] - 0.13, H[1] - 0.02, -0.06], [H[0] + 0.02, H[1] + 0.13, 0.07], 0.0062, 'arm');
@@ -282,7 +283,7 @@ function headParts(id) {
   };
   const faceM = mirror(face);
   const parts = [], put = (idp, fn, lo, hi, h, w, fine) => parts.push({ id: idp, fn: at(fn), lo: add(lo, HC), hi: add(hi, HC), h, w, fine: fine && fine.map((q, i) => (q ? [q[0] + HC[i], q[1] + HC[i], q[2]] : null)) });
-  put('skin', faceM, [-0.105, -0.180, -0.135], [0.105, 0.135, 0.125], 0.0078, 'head', [[-0.050, 0.050, 0.0022], [-0.072, 0.014, 0.0021], [-0.125, -0.066, 0.0024]]);
+  put('skin', faceM, [-0.105, -0.180, -0.135], [0.105, 0.135, 0.125], 0.0098, 'head', [[-0.050, 0.050, 0.0025], [-0.072, 0.014, 0.0024], [-0.125, -0.066, 0.0028]]);
   put('eye', mirror((x, y, z) => ball(x, y, z, EY[0], EY[1], EY[2], er)), [-0.052, -0.018, -0.094], [0.052, 0.022, -0.052], 0.0030, 'head');
   const front = (x, y) => { let z = -0.14; for (let i = 0; i < 40; i++) { const d = face(x, y, z); if (d < 0.0002) break; z += d * 0.8; } return z; };
   const bp = [[0.0130, 0.0238], [0.0270, 0.0288 + c.tilt * 0.010], [0.0405, 0.0282 + c.tilt * 0.016], [0.0520, 0.0205 + c.tilt * 0.016]].map(([x, y]) => [x, y, front(x, y) + 0.0002]);
@@ -304,7 +305,7 @@ function headParts(id) {
     return smax(smax(Math.abs(yc) - 0.0044, out, 0.004), z + 0.070, 0.004);
   };
   const S = look.style, HB = [[-0.13, -0.17, -0.14], [0.13, 0.22, 0.17]];
-  let hair, h = 0.0066, w = 'head', lo = HB[0], hi = HB[1];
+  let hair, h = 0.0080, w = 'head', lo = HB[0], hi = HB[1];
   if (S === 'crop') hair = under((x, y, z) => cran(x, y, z, 0.011) - 0.007 * smoothstep(0.03, 0.09, y) - 0.0045 * n3(x * 34 + z * 20, y * 26, z * 34) - 0.0025 * Math.sin((z * 1.1 + x * 0.7) * 260 + 5 * n3(x * 20, y * 20, z * 20)));
   if (S === 'fade') hair = under((x, y, z) => cran(x, y, z, 0.0035) - 0.0105 * smoothstep(0.045, 0.072, y) - 0.0016 * n3(x * 120, y * 120, z * 120), 0.006);
   if (S === 'waves') hair = under((x, y, z) => cran(x, y, z, 0.014) - 0.010 * smoothstep(0.02, 0.10, y) - 0.0062 * Math.sin((z * 0.9 - y * 0.35) * 105 + 2.4 * n3(x * 16, y * 14, z * 14)) - grooves(x, y, z, 0.0016, 46) - 0.012 * smoothstep(0.03, 0.10, z) * smoothstep(0.02, -0.07, y), 0.014, 0.012);
@@ -401,15 +402,14 @@ if (!isMainThread) { parentPort.on('message', ([name, i]) => { const r = bakePar
   for (const f of want) {
     const list = done[f], n = list.reduce((a, r) => a + r.n, 0), ni = list.reduce((a, r) => a + r.idx.length, 0);
     if (n > 65535) throw new Error(`${f}: ${n} vertices do not fit a 16-bit index`);
-    const pad = (k) => (k + 3) & ~3, bytes = 8 + pad(n * 6) + pad(n * 3) + pad(n) + pad(n) + n * 8 + ni * 2, buf = Buffer.alloc(pad(bytes)); let at = 0;
-    buf.writeUInt32LE(n, 0); buf.writeUInt32LE(ni, 4); at = 8;
-    for (const r of list) { for (let i = 0; i < r.n * 3; i++) buf.writeInt16LE(Math.round((r.pos[i] / 2.2) * 32767), at + i * 2); at += r.n * 6; } at = pad(at);
-    for (const r of list) { for (let i = 0; i < r.n * 3; i++) buf.writeInt8(Math.round(r.nor[i] * 127), at + i); at += r.n * 3; } at = pad(at);
-    for (const r of list) { buf.set(r.ao, at); at += r.n; } at = pad(at);
-    for (const r of list) { buf.fill(r.part, at, at + r.n); at += r.n; } at = pad(at);
-    for (const r of list) { buf.set(r.si, at); at += r.n * 4; }
-    for (const r of list) { buf.set(r.sw, at); at += r.n * 4; }
-    let base = 0; for (const r of list) { for (let i = 0; i < r.idx.length; i++) buf.writeUInt16LE(r.idx[i] + base, at + i * 2); at += r.idx.length * 2; base += r.n; }
+    const buf = Buffer.alloc(8 + n * 6 + n * 2 + n * 2 + n * 8 + ni * 2); let at = 8; buf.writeUInt32LE(n, 0); buf.writeUInt32LE(ni, 4);
+    const all = (key, w) => { const o = new Float64Array(n * w); let k = 0; for (const r of list) { o.set(r[key], k); k += r[key].length; } return o; }, pos = all('pos', 3), nor = all('nor', 3), si = all('si', 4), sw = all('sw', 4);
+    const zig = (v) => (v < 0 ? -v * 2 - 1 : v * 2), wide = (vals) => { vals.forEach((v, i) => { buf[at + i] = v & 255; buf[at + vals.length + i] = v >> 8; }); at += vals.length * 2; };
+    for (let c = 0; c < 3; c++) { let last = 0; wide(Array.from({ length: n }, (_, i) => { const q = Math.round((pos[i * 3 + c] / 2.2) * 8191), d = zig(q - last); last = q; return d; })); }
+    for (let c = 0; c < 2; c++) { let last = 0; for (let i = 0; i < n; i++) { let [x, y, z] = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]; const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const q = Math.round((c ? y : x) * 127); buf[at++] = (q - last) & 255; last = q; } }
+    for (const r of list) { buf.set(r.ao, at); at += r.n; } for (const r of list) { buf.fill(r.part, at, at + r.n); at += r.n; }
+    for (const src of [si, sw]) for (let c = 0; c < 4; c++) for (let i = 0; i < n; i++) buf[at++] = src[i * 4 + c];
+    { let base = 0, last = 0; const v = []; for (const r of list) { for (const i of r.idx) { const q = i + base; v.push(zig(q - last) & 65535); if (Math.abs(q - last) > 32767) throw new Error(f + ': index jump too large'); last = q; } base += r.n; } wide(v); }
     const gz = gzipSync(buf, { level: 9 }); writeFileSync(new URL(`../assets/data/${f}.bin`, import.meta.url), gz);
     console.log(f.padEnd(8), String(n).padStart(6), 'vertices', String(ni / 3).padStart(6), 'triangles', (gz.length / 1024).toFixed(0) + ' KB');
   }
