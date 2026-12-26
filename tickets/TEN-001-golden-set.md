@@ -127,3 +127,9 @@ Commits: `git log main..ticket/TEN-001-golden-set`
 Verified by: the suites above, screenshots of every venue and screen read back against DESIGN.md, and the attack pass.
 Known limits: never run on a real phone, tablet or physical gamepad; nobody has listened to the sound or music; safe-area insets only simulated; at 200% browser text size the "Practice" label clips.
 Follow-ups: none opened.
+
+### 2026-12-26 08:44 — operator — Decision
+"Thanks, this works great. Please stop this and the [FallLine] servers, commit and merge to main. I'll then push to [GitHub] and deploy to pages."
+
+### 2026-12-26 08:44 — Opus 5.6 — Finding
+Before publishing, every commit was scanned for network addresses, computer names, home folders, email addresses and keys: none found. Commit 5b83eb7 briefly contained a link to a review worktree, removed in da3867d; it has no effect on Pages.

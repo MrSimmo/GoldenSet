@@ -58,3 +58,6 @@ Behaviour: `npm run lan` prints addresses other devices can open; HTTPS when a c
 Files: `tools/serve.mjs`, `tests/serve.test.mjs`, `package.json`, `README.md`.
 Verified by: the runs above.
 Known limits: tested only from this computer, not from a second device. WebGPU and offline install need each device to trust the mkcert root. The server does not restart after a reboot.
+
+### 2026-12-26 08:44 — operator — Decision
+"Thanks, this works great. Please stop this and the [FallLine] servers, commit and merge to main. I'll then push to [GitHub] and deploy to pages."
