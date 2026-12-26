@@ -167,7 +167,9 @@ export class Animator {
     // Hands move with the hips when the pose is not tied to a ball.
     rw.y += (hopY + bob * 0.6) * (1 - this.sw); rw.add(reach);
     q.handR.set(P[NF + 3], P[NF + 4], P[NF + 5], P[NF + 6]).normalize();
-    this.arm('R', rw);
+    const wish = VW.copy(rw); this.arm('R', rw);
+    // Near contact, whatever the arm cannot reach is made up by leaning the whole upper body in.
+    if (W > 0.05) { const short = wish.clone().sub(p.handR); if (short.lengthSq() > 1e-4) { short.multiplyScalar(W); if (short.length() > 0.42) short.setLength(0.42); for (const n of ['hips', 'spine', 'chest', 'neck', 'head']) p[n].add(short); this.arm('R', wish); } }
     const onR = P[NF + 10], shaft = t3.copy(gripShaft).applyQuaternion(q.handR);
     const lw = t4.set(P[NF + 7], P[NF + 8], P[NF + 9]); if (!stroke || this.sw < 0.99) lw.multiplyScalar(lerp(this.k, 1, this.sw)); lw.y += (hopY + bob * 0.6) * (1 - this.sw);
     if (onR > 0.01) { // second hand on the grip for backhands, at the throat when waiting
@@ -282,5 +284,5 @@ export class Animator {
     }
   }
 }
-const V0 = V(), V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), V7 = V(), END3 = V(), BU_L = V([-HAND.u[0], HAND.u[1], 0]), BN_L = V([HAND.n[0], -HAND.n[1], 0]);
+const VW = V(), V0 = V(), V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), V7 = V(), END3 = V(), BU_L = V([-HAND.u[0], HAND.u[1], 0]), BN_L = V([HAND.n[0], -HAND.n[1], 0]);
 export { B };

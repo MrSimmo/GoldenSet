@@ -133,3 +133,9 @@ Follow-ups: none opened.
 
 ### 2026-12-26 08:44 — Opus 5.6 — Finding
 Before publishing, every commit was scanned for network addresses, computer names, home folders, email addresses and keys: none found. Commit 5b83eb7 briefly contained a link to a review worktree, removed in da3867d; it has no effect on Pages.
+
+### 2026-12-26 08:48 — Opus 5.6 — Finding
+On wide screens the player's feet left the bottom of the picture once a rally pushed them past about 14 m, which happens in about a third of points. The first test only met it by chance, and failed once on `main` before publishing. The playing camera now rises and looks down as the player goes deep; stepping back instead put spectators in front of them. Guard: "in play at …" in `tests/layout.spec.mjs` checks 24 positions from both ends at four screen sizes, for the frame and for the crowd below the camera.
+
+### 2026-12-26 08:49 — Opus 5.6 — Finding
+In 2% of hits (11 of 480) the arm ran out of length on stretched volleys and very low balls, and the strings missed the ball by 11 to 37 cm. The upper body now leans in by what the arm cannot reach: 0 of 480 beyond 10 cm. Guard: "the racket strings are on the ball".

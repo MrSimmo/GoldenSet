@@ -5,7 +5,7 @@ import { fx } from '../core/gfx.js';
 
 const v = () => new THREE.Vector3();
 export class Director {
-  constructor(camera) { this.cam = camera; this.pos = v(); this.at = v(); this.fov = 38; this.mode = 'play'; this.t = 0; this.shake = 0; this.flip = 1; this.calm = false; this.focus = 12; this.dof = 0; this.p = v(); this.q = v(); this.sx = 0; this.sunSide = 1; this.punch = 0; this.args = {}; }
+  constructor(camera) { this.cam = camera; this.pos = v(); this.at = v(); this.fov = 38; this.mode = 'play'; this.t = 0; this.shake = 0; this.flip = 1; this.calm = false; this.focus = 12; this.dof = 0; this.p = v(); this.q = v(); this.sx = 0; this.deep = 0; this.sunSide = 1; this.punch = 0; this.args = {}; }
   aspect(a) { // find the closest view that still holds the whole court between the sidelines
     this.cam.aspect = a; this.fit = [38, 23.6, 7.3]; for (let t = 0; t <= 1; t += 0.02) { const fov = lerp(36, 52, t), d = lerp(25.2, 32, t), h = lerp(7.8, 15.5, t), near = Math.hypot(d - 12.6, h - 0.5), half = Math.tan((fov * Math.PI) / 360) * a * near; this.fit = [fov, d, h]; if (half > 5.3) break; }
   }
@@ -18,7 +18,11 @@ export class Director {
     this.t += dt; const m = this.mode, f = this.flip, P = this.p, A = this.q, t = this.t; let fov = 38, k = 6, dof = 0, focus = 12;
     if (m === 'play' || m === 'serve') {
       const [F, d, h] = this.fit, wide = this.cam.aspect > 1; this.sx = damp(this.sx, w.me.x * f, 3.2, dt);
-      P.set(this.sx * 0.42, h, d); A.set(this.sx * 0.30, 0.2, wide ? 1.0 : 1.6); fov = F; if (m === 'serve' && w.serving) { P.set(this.sx * 0.55, h * 0.82, d - 0.6); fov = F - 1.5; }
+      // A player driven far behind the baseline would leave the bottom of the picture. Rise and look down on
+      // them: stepping back instead puts the front rows in the way.
+      // A narrow screen has to follow further sideways.
+      this.deep = damp(this.deep, Math.max(0, Math.abs(w.me.z) - 12.8), 5, dt); const D = this.deep, side = wide ? 0.42 : 0.66;
+      P.set(this.sx * side, h + D * 0.45, d + D * 0.40); A.set(this.sx * side * 0.72, 0.2, (wide ? 1.0 : 1.6) + D * 1.95); fov = F; if (m === 'serve' && w.serving) { P.set(this.sx * 0.55, h * 0.82 + D * 0.45, d - 0.6 + D * 0.40); fov = F - 1.5; }
       const near = clamp((8 - Math.abs(w.me.z)) / 6, 0, 1); P.z -= near * 1.2; P.x *= f; P.z *= f; A.x *= f; A.z *= f; k = 5;
     } else if (m === 'title') {
       const a = 0.12 + 0.62 * Math.sin(t * 0.055), r = 19 + Math.sin(t * 0.11) * 2; P.set(Math.sin(a) * r * 0.62, 2.6 + Math.sin(t * 0.09) * 1.0, Math.cos(a) * r); A.set(-0.6, 1.5, 0).lerp(w.ball, 0.12).lerp(w.me, 0.22); A.y = 1.4; if (this.cam.aspect > 1.1) { const lx = A.z - P.z, lz = P.x - A.x; A.x += lx * 0.27; A.z += lz * 0.27; } fov = 38; k = 3; dof = 0.16; focus = P.distanceTo(w.me);
