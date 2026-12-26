@@ -3,8 +3,10 @@
 // The js runs in an async function. Environment: W, H, DPR, ENGINE, PORT, TOUCH, SAVE (json), LOG.
 import { launch } from './browser.mjs';
 const E = process.env, jobs = process.argv.slice(2).map((a) => { const [out, query = '', ...js] = a.split('|'); return { out, query, js: js.join('|') }; });
-const browser = await launch(E.ENGINE || 'chromium');
-await Promise.all(jobs.map(async ({ out, query, js }) => {
+// One browser each, a few at a time: pages in one browser queue for the same GPU process.
+await Promise.all(Array.from({ length: Math.min(jobs.length, +(E.JOBS || 4)) }, async () => { for (let j; (j = jobs.shift());) await shoot(j); }));
+async function shoot({ out, query, js }) {
+  const browser = await launch(E.ENGINE || 'chromium');
   const size = out.match(/(\d+)x(\d+)/), ctx = await browser.newContext({ viewport: { width: +(size ? size[1] : E.W || 1600), height: +(size ? size[2] : E.H || 900) }, deviceScaleFactor: +(E.DPR || 1), hasTouch: !!E.TOUCH, isMobile: !!E.TOUCH && E.ENGINE !== 'webkit', serviceWorkers: 'block' });
   const page = await ctx.newPage(), logs = [];
   if (E.SAVE) await page.addInitScript((s) => localStorage.setItem('golden-set/save', s), E.SAVE);
@@ -20,6 +22,5 @@ await Promise.all(jobs.map(async ({ out, query, js }) => {
   } catch (e) { logs.push('stopped: ' + e.message.slice(0, 400)); }
   await page.screenshot({ path: out });
   console.log(out.split('/').pop(), res === undefined ? '' : JSON.stringify(res)); if (logs.length) console.log([...new Set(logs)].slice(0, 8).join('\n'));
-  await ctx.close();
-}));
-await browser.close();
+  await browser.close();
+}
