@@ -1,0 +1,13 @@
+{
+  "name": "golden-set",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first 3D tennis game",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "assets": "node tools/bake-athletes.mjs && node tools/icons.mjs",
+    "sw": "node tools/build-sw.mjs",
+    "test": "node --test tests/sim/*.test.mjs && playwright test"
+  }
+}
