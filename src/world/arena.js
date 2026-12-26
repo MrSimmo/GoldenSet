@@ -14,12 +14,12 @@ export function signTexture(bg, fg, accent) {
 
 export function buildArena({ v, tier, rng }) {
   const g = new THREE.Group(), s = v.arena, X = 9.6, Z = 18.6, seats = [], stand = new Kit(), rail = new Kit();
-  // Low walls. Signs run along their inner faces.
+  // Low walls. Signs run along their inner faces, stretched a little so that only whole ones show.
   const signs = signTexture(s.sign[0], s.sign[1], s.sign[2]), wallMat = new THREE.MeshStandardNodeMaterial({ map: null, roughness: 0.7 }); g.userData.signs = signs;
-  const wall = (len, h, x, z, ry, at) => { const geo = new THREE.PlaneGeometry(len, h), u = geo.attributes.uv, k = 0.0305 / h * len; for (let i = 0; i < u.count; i++) u.setX(i, at + u.getX(i) * k * 1.02); const m = new THREE.Mesh(geo, s.led ? ledMat : wallMat); m.position.set(x, h / 2, z); m.rotation.y = ry; m.receiveShadow = true; g.add(m); stand.box(x - Math.sin(ry) * 0.09, h / 2, z - Math.cos(ry) * 0.09, len + 0.16, h + 0.05, 0.14, s.wall, ry); };
+  const wall = (len, h, x, z, ry, at) => { const geo = new THREE.PlaneGeometry(len, h), u = geo.attributes.uv, k = Math.ceil((0.0305 / h) * len * SIGNS.length - 0.2) / SIGNS.length; for (let i = 0; i < u.count; i++) u.setX(i, at + u.getX(i) * k); const m = new THREE.Mesh(geo, s.led ? ledMat : wallMat); m.position.set(x, h / 2, z); m.rotation.y = ry; m.receiveShadow = true; g.add(m); stand.box(x - Math.sin(ry) * 0.09, h / 2, z - Math.cos(ry) * 0.09, len + 0.16, h + 0.05, 0.14, s.wall, ry); };
   signs.wrapS = THREE.RepeatWrapping; wallMat.colorNode = texture(signs, uv()).rgb.mul(0.92);
   const ledMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.35 }); { const t = texture(signs, uv().add(vec2(time.mul(0.012), 0))).rgb, dots = positionWorld.y.mul(46).sin().mul(0.18).add(0.82); ledMat.colorNode = vec3(0.01); ledMat.emissiveNode = t.mul(dots).mul(1.5); }
-  wall(X * 2, 1.35, 0, -Z, 0, 0.02); wall(X * 2, 1.35, 0, Z, Math.PI, 0.52); wall(Z * 2, 0.95, -X, 0, Math.PI / 2, 0.0); wall(Z * 2, 0.95, X, 0, -Math.PI / 2, 0.38);
+  wall(X * 2, 1.35, 0, -Z, 0, 0); wall(X * 2, 1.35, 0, Z, Math.PI, 0.5); wall(Z * 2, 0.95, -X, 0, Math.PI / 2, 0.0); wall(Z * 2, 0.95, X, 0, -Math.PI / 2, 0.375);
 
   // Stands: [side, rows, length, offset along the side]
   const RISE = 0.42, RUN = 0.88;
@@ -52,7 +52,7 @@ export function buildArena({ v, tier, rng }) {
   g.add(kit.mesh(surface({ rough: 0.55, wear: 0.08, side: THREE.DoubleSide })), stand.mesh(surface({ rough: s.stoneRough ?? 0.85, wear: s.wear ?? 0.24, block: s.block || 0 })), rail.mesh(surface({ rough: 0.6, wear: 0.05 })));
 
   const parts = 3, half = Math.ceil(seats.length / parts); seats.sort((a, b) => a[2] - b[2] || a[0] - b[0]);
-  for (let i = 0; i < parts; i++) { const list = seats.slice(i * half, (i + 1) * half); if (list.length) g.add(buildCrowd(list, { colors: s.shirts, hats: s.hats, rng, dim: s.crowdDim || 1 })); }
+  for (let i = 0; i < parts; i++) { const list = seats.slice(i * half, (i + 1) * half); if (list.length) g.add(buildCrowd(list, { colors: s.shirts, hats: s.hats, rng, dim: s.crowdDim || 1, fine: tier.order > 1 })); }
   // Umpire, and ball kids by the net and in the corners.
   const staff = buildCrowd([[ux + 0.02, 1.45, 0, Math.PI / 2]], { colors: [s.staff], hats: 1, rng }); g.add(staff);
   g.add(buildCrowd([[-7.0, -0.02, 0.5, -Math.PI / 2], [6.9, -0.02, -0.9, Math.PI / 2], [-8.7, -0.02, -17.7, Math.PI + 0.35], [8.7, -0.02, -17.7, Math.PI - 0.35], [-8.7, -0.02, 17.7, -0.35], [8.7, -0.02, 17.7, 0.35]].map((k) => [k[0], k[1], k[2], k[3]]), { colors: [s.staff], hats: 0.6, rng, standing: true }));

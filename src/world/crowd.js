@@ -8,26 +8,27 @@ import { still } from './build.js';
 export const mood = { ball: uniform(new THREE.Vector3(0, 1, 0)), cheer: uniform(0), clap: uniform(0), hush: uniform(0) };
 
 // limb: 0 torso, 1 head, 2 hair, 3 right arm, 4 left arm, 5 legs, 6 hat
-function person() {
+function person(fine) {
+  const n = (a, b) => (fine ? a : b);
   const pos = [], nor = [], limb = [], idx = []; let base = 0;
   const add = (g, id, m) => { const h = g.index ? g : g; h.applyMatrix4(m); const p = h.attributes.position, n = h.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); limb.push(id); } for (let i = 0; i < h.index.count; i++) idx.push(h.index.getX(i) + base); base += p.count; };
   const M = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(sx, sy, sz));
-  add(new THREE.CapsuleGeometry(0.15, 0.26, 3, 8), 0, M(0, 0.76, 0.02, 1.18, 1, 0.78)); // torso
-  add(new THREE.SphereGeometry(0.105, 9, 7), 1, M(0, 1.225, -0.02, 0.88, 1.12, 1)); add(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 6, 1, true), 1, M(0, 1.09, 0));
-  add(new THREE.SphereGeometry(0.114, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.56), 2, M(0, 1.235, 0.008, 0.92, 1.10, 1.02, 0.28));
-  add(new THREE.CylinderGeometry(0.19, 0.20, 0.012, 12), 6, M(0, 1.285, -0.01)); add(new THREE.CylinderGeometry(0.098, 0.112, 0.085, 10), 6, M(0, 1.33, -0.01));
+  add(new THREE.CapsuleGeometry(0.15, 0.26, n(3, 1), n(8, 6)), 0, M(0, 0.76, 0.02, 1.18, 1, 0.78)); // torso
+  add(new THREE.SphereGeometry(0.105, n(9, 6), n(7, 5)), 1, M(0, 1.225, -0.02, 0.88, 1.12, 1)); add(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 6, 1, true), 1, M(0, 1.09, 0));
+  add(new THREE.SphereGeometry(0.114, n(9, 6), n(6, 3), 0, Math.PI * 2, 0, Math.PI * 0.56), 2, M(0, 1.235, 0.008, 0.92, 1.10, 1.02, 0.28));
+  add(new THREE.CylinderGeometry(0.19, 0.20, 0.012, n(12, 8)), 6, M(0, 1.285, -0.01)); add(new THREE.CylinderGeometry(0.098, 0.112, 0.085, n(10, 6)), 6, M(0, 1.33, -0.01));
   for (const s of [1, -1]) { // arms hang from the shoulder; the shader raises them
-    const id = s > 0 ? 3 : 4; add(new THREE.CapsuleGeometry(0.042, 0.40, 2, 6), id, M(s * 0.205, 0.94 - 0.24, 0)); add(new THREE.SphereGeometry(0.048, 6, 5), id, M(s * 0.205, 0.94 - 0.49, 0));
-    add(new THREE.CapsuleGeometry(0.072, 0.30, 2, 6), 5, M(s * 0.085, 0.50, -0.20, 1, 1, 1, Math.PI / 2)); add(new THREE.CapsuleGeometry(0.056, 0.34, 2, 6), 5, M(s * 0.085, 0.24, -0.40)); add(new THREE.BoxGeometry(0.085, 0.07, 0.22), 5, M(s * 0.085, 0.035, -0.45));
+    const id = s > 0 ? 3 : 4; add(new THREE.CapsuleGeometry(0.042, 0.40, n(2, 1), n(6, 4)), id, M(s * 0.205, 0.94 - 0.24, 0)); add(new THREE.SphereGeometry(0.048, n(6, 4), n(5, 3)), id, M(s * 0.205, 0.94 - 0.49, 0));
+    add(new THREE.CapsuleGeometry(0.072, 0.30, n(2, 1), n(6, 4)), 5, M(s * 0.085, 0.50, -0.20, 1, 1, 1, Math.PI / 2)); add(new THREE.CapsuleGeometry(0.056, 0.34, n(2, 1), n(6, 4)), 5, M(s * 0.085, 0.24, -0.40)); add(new THREE.BoxGeometry(0.085, 0.07, 0.22), 5, M(s * 0.085, 0.035, -0.45));
   }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('limb', new THREE.Float32BufferAttribute(limb, 1)); g.setIndex(idx); return g;
 }
 const SKIN = ['#f1c7a8', '#e3ac84', '#c98d62', '#9a623e', '#6d4229', '#4a2c1c'], HAIR = ['#1a1412', '#2f1d14', '#5a3821', '#8c5a30', '#c99a56', '#9a9a98'];
-let shared = null;
+const shared = {};
 
 // seats: [x, y, z, yaw][]; colors: shirt palette for the venue; pinned: { index: shirt colour } for officials.
-export function buildCrowd(seats, { colors, hats = 0.25, rng, dim = 1, standing = false }) {
-  const base = (shared ||= person()), g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'limb']) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); g.instanceCount = seats.length;
+export function buildCrowd(seats, { colors, hats = 0.25, rng, dim = 1, standing = false, fine = true }) {
+  const base = (shared[fine] ||= person(fine)), g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'limb']) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); g.instanceCount = seats.length;
   const at = new Float32Array(seats.length * 4), sd = new Float32Array(seats.length * 4), box = new THREE.Box3();
   seats.forEach((s, i) => { at.set([s[0], s[1], s[2], s[3]], i * 4); sd.set([rng.next(), rng.next(), rng.next(), rng.next()], i * 4); box.expandByPoint(new THREE.Vector3(s[0], s[1] + 1, s[2])); });
   g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('seed', new THREE.InstancedBufferAttribute(sd, 4)); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 2;

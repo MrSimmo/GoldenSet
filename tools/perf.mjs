@@ -4,7 +4,7 @@
 import { launch } from './browser.mjs';
 const E = process.env, list = process.argv.length > 2 ? process.argv.slice(2) : ['cove', 'pineta', 'lawn', 'skyline'], b = await launch('chromium');
 for (const v of list) {
-  const p = await (await b.newContext({ viewport: { width: +(E.W || 2560), height: +(E.H || 1440) }, deviceScaleFactor: +(E.DPR || 1), serviceWorkers: 'block' })).newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message));
+  const p = await (await b.newContext({ viewport: { width: +(E.W || 2560), height: +(E.H || 1440) }, deviceScaleFactor: +(E.DPR || 1), serviceWorkers: 'block' })).newPage(); p.on('pageerror', (e) => { console.error('pageerror', e.message); process.exit(1); });
   await p.goto(`http://localhost:${E.PORT || 8140}/?venue=${v}&tier=${E.TIER || 'ultra'}`); await p.waitForFunction(() => window.__booted, null, { timeout: 40000 });
   const r = await p.evaluate(async ([venue, frames]) => {
     const g = window.goldenSet, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), { Brain } = await import('/src/sim/ai.js'), { Rng } = await import('/src/core/math.js'); g.begin({ kind: 'rally', venue }); while (!g.game.human || document.querySelector('#boot').className !== 'gone') await wait(50); await wait(400);
