@@ -203,7 +203,7 @@ export class Match {
       if (own) return this.fault(h, 'net', { x: b.x, z: b.z, by: 9 });
       if (!good) return this.fault(h, 'out', { x: b.x, z: b.z, by });
       if (serving) {
-        if (this.touchedNet) { this.live = false; this.phase = 'over'; this.result = { let: true }; this.emit('let'); return; }
+        if (this.touchedNet) { if (!this.serve.second) this.stats[h].firstTotal--; this.live = false; this.phase = 'over'; this.result = { let: true }; this.emit('let'); return; }
         if (!this.serve.second) this.stats[h].firstIn++;
       }
       this.lastBounce = { x: b.x, z: b.z, by };

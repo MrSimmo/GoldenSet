@@ -26,5 +26,5 @@ export class Body {
   }
   // Once a swing has begun it keeps its name, even if the shot changes at the last moment.
   stroke(id, name, x, y, z, tick) { if (!this.cur || this.cur.id !== id) this.cur = { id, name, tc: 0, at: [0, 0, 0] }; const c = this.cur; c.tc = (id - tick) * STEP; if (c.tc > 0.35) c.name = name; c.at[0] = x; c.at[1] = y; c.at[2] = z; return c; }
-  dispose() { this.a.mesh.geometry.dispose(); this.a.material.dispose(); this.a.root.removeFromParent(); }
+  dispose() { this.a.mesh.geometry.dispose(); this.a.material.dispose(); this.a.mesh.skeleton.dispose(); for (const m of this.racket.children) m.material.dispose(); this.a.root.removeFromParent(); }
 }

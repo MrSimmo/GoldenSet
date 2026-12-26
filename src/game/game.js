@@ -24,7 +24,7 @@ const TRAIL = { slice: '#8fd0ff', drop: '#8fd0ff', dropvolley: '#8fd0ff', lob: '
 
 export class Game {
   constructor({ gfx, world, store, input, audio, ui }) {
-    Object.assign(this, { gfx, world, store, input, audio, ui }); this.cam = new Director(world.camera); this.bodies = []; this.mode = 'title'; this.state = 'idle'; this.flip = 1; this.acc = 0; this.scale = 1; this.freeze = 0; this.t = 0; this.paused = false; this.ballPos = V(); this.ballPrev = V(); this.ballNow = V(); this.replay = new Replay(); this.lastReplay = -9; this.points = 0;
+    Object.assign(this, { gfx, world, store, input, audio, ui }); this.cam = new Director(world.camera); this.bodies = []; this.pool = new Map(); this.queue = Promise.resolve(); this.mode = 'title'; this.state = 'idle'; this.flip = 1; this.acc = 0; this.scale = 1; this.freeze = 0; this.t = 0; this.paused = false; this.ballPos = V(); this.ballPrev = V(); this.ballNow = V(); this.replay = new Replay(); this.lastReplay = -9; this.points = 0;
     this.rings = { land: new Ring('#fbfbf2', 0.03), time: new Ring('#dcf03c', 0.05), goal: new Ring('#fbfbf2', 0.035), aim: new Ring('#dcf03c', 0.05, 0.22), t0: new Ring('#fbfbf2', 0.06, 0.16), t1: new Ring('#fbfbf2', 0.06, 0.16) }; this.overlay = new THREE.Group(); for (const r of Object.values(this.rings)) this.overlay.add(r.mesh); world.scene.add(this.overlay);
     input.project = (x, y) => this.pointAim(x, y); this.ray = new THREE.Raycaster(); this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); this.warp = 1; this.look = { me: V(), foe: V(), ball: this.ballPos, serving: false };
   }
@@ -32,22 +32,30 @@ export class Game {
   get human() { return this.mode !== 'title'; }
 
   // ---------- setting up ----------
-  buildFx() { if (this.particles) { this.overlay.remove(this.particles.mesh, this.ball.group); } this.particles = new Particles(this.gfx.tier); this.ball = new BallView(); this.setBall(); this.overlay.add(this.particles.mesh, this.ball.group); }
+  // Changes of scene load files, so they take time. They run strictly one after another: two at once
+  // would leave players of both on the court.
+  turn(job) { const run = this.queue.then(job); this.queue = run.catch(() => {}); return run; }
+  attract(venue) { return this.turn(() => this._attract(venue)); }
+  start(cfg) { return this.turn(() => this._start(cfg)); }
+  locker(on, dress) { return this.turn(() => this._locker(on, dress)); }
+  recast() { return this.turn(() => this._recast()); }
+  buildFx() { if (this.particles) { this.overlay.remove(this.particles.mesh, this.ball.group); for (const o of [this.particles.mesh, ...this.ball.group.children]) { o.geometry.dispose(); o.material.dispose(); } } this.particles = new Particles(this.gfx.tier); this.ball = new BallView(); this.setBall(); this.overlay.add(this.particles.mesh, this.ball.group); }
   setBall() { if (this.ball) this.ball.u.color.value.set(BALL_COLORS[this.S.ball]); }
+  // Each player is built once and kept: there are only eight, and changing opponent is then instant.
   async cast(ids, kits) {
-    const want = ids.map((id, i) => id + ':' + kits[i]); if (this.casting === want.join()) return; const old = this.bodies, next = [];
-    for (let i = 0; i < 2; i++) { if (old[i] && old[i].spec.id === ids[i]) { old[i].dress(KITS[kits[i]]); next.push(old[i]); old[i] = null; } else next.push(await Body.make(byId(ids[i]), KITS[kits[i]], this.gfx.tier.detail)); }
-    for (const b of old) if (b) b.dispose(); this.bodies = next; this.casting = want.join(); for (const b of next) this.world.players.add(b.a.root); this.relight(); this.replay.clear();
+    const want = ids.map((id, i) => id + ':' + kits[i]).join(); if (this.casting === want) return; const next = [];
+    for (let i = 0; i < 2; i++) { let b = this.pool.get(ids[i]); if (!b) { b = await Body.make(byId(ids[i]), KITS[kits[i]], this.gfx.tier.detail); this.pool.set(ids[i], b); } b.dress(KITS[kits[i]]); next.push(b); }
+    for (const b of this.bodies) b.a.root.removeFromParent(); this.bodies = next; this.casting = want; for (const b of next) this.world.players.add(b.a.root); this.relight(); this.replay.clear();
   }
   relight() { const c = new THREE.Color(this.world.venue.light.color), d = new THREE.Vector3(...(this.world.venue.light.dir || this.world.venue.sky.sun)).normalize(), k = this.world.venue.light.intensity / 4; for (const b of this.bodies) b.light(d, new THREE.Vector3(c.r * k, c.g * k, c.b * k)); }
 
   // Two computer players keep a rally going behind the menus.
-  async attract(venue) {
+  async _attract(venue) {
     const me = this.store.data.player, foe = ROSTER.filter((p) => p.id !== me.id)[Math.floor(Math.random() * 7)]; this.stop(); await this.cast([me.id, foe.id], [me.kit, foeKit(foe.id, me.kit)]); this.mode = 'title'; this.cfg = null;
     const a = byId(me.id), r = Date.now() % 1e6; this.match = new Match({ surface: VENUES[venue].surface, format: 'match', seed: r, pace: 0.92, players: [a, foe], steady: [0.55, 0.55], controllers: [new Brain(0.8, a.style, new Rng(r)), new Brain(0.8, foe.style, new Rng(r + 1))] }); this.setEnds(1); this.begin(); this.cam.cut('title'); this.cam.t = Math.random() * 60; this.input.active = false; this.state = 'live'; this.replay.clear(); this.board();
   }
   // cfg: { kind: 'match' | 'targets' | 'lesson' | 'rally', foe, venue, format, level, tour }
-  async start(cfg) {
+  async _start(cfg) {
     const d = this.store.data, L = LEVELS[cfg.level || d.settings.level], me = trained(byId(d.player.id), d.tour.titles.length), foe = byId(cfg.foe || (me.id === 'mika' ? 'tomas' : 'mika')); this.stop(); await this.cast([me.id, foe.id], [d.player.kit, foeKit(foe.id, d.player.kit)]); this.mode = cfg.kind; this.cfg = cfg; this.level = L; this.points = 0; this.lastReplay = -9; this.count = 0; this.over = false;
     this.man = new Human(this.input.state, { autorun: d.settings.autorun || cfg.kind === 'lesson' }); const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0, common = { surface: VENUES[cfg.venue].surface, seed, pace: L.pace, timing: [L.window, 0.05], steady: [L.steady, 1], players: [me, foe] };
     if (cfg.kind === 'targets' || cfg.kind === 'lesson') this.match = new Drill({ ...common, kind: cfg.kind, pace: cfg.kind === 'lesson' ? 0.8 : L.pace, timing: [cfg.kind === 'lesson' ? 0.085 : L.window, 0.05], steady: [cfg.kind === 'lesson' ? 0.35 : L.steady, 1], controllers: [this.man, { update() {} }] });
@@ -58,19 +66,19 @@ export class Game {
     this.ui.hud(true, cfg.kind);
   }
   // The locker room: your player alone at the net post end, turned to the camera.
-  async locker(on, dress = false) {
-    if (!on) { if (this.state === 'locker') { this.bodies[1].a.root.visible = true; await this.attract(this.world.venue.id); } return; } const me = this.store.data.player, foe = this.bodies[1] ? this.bodies[1].spec.id : 'tomas', other = foe === me.id ? ROSTER.find((p) => p.id !== me.id).id : foe; if (!dress || this.casting === '') this.stop(); await this.cast([me.id, other], [me.kit, foeKit(other, me.kit)]);
+  async _locker(on, dress = false) {
+    if (!on) { if (this.state === 'locker') { this.bodies[1].a.root.visible = true; await this._attract(this.world.venue.id); } return; } const me = this.store.data.player, foe = this.bodies[1] ? this.bodies[1].spec.id : 'tomas', other = foe === me.id ? ROSTER.find((p) => p.id !== me.id).id : foe; if (!dress || this.casting === '') this.stop(); await this.cast([me.id, other], [me.kit, foeKit(other, me.kit)]);
     const b = this.bodies[0], fresh = this.state !== 'locker' || b !== this.shown0; this.state = 'locker'; this.mode = 'title'; this.shown0 = b; if (fresh) { b.pos.set(0, 0, 7.5); b.anim.place(0, 7.5, 0); b.anim.setMood('hold'); this.poseT = 0; } this.bodies[1].a.root.visible = false; this.setEnds(1); const wide = innerWidth / innerHeight > 1; this.cam[this.cam.mode === 'locker' ? 'to' : 'cut']('locker', { yaw: 0.35, off: wide ? 0.85 : 0, up: wide ? 0.98 : 0.22 }); this.ball.mesh.visible = this.ball.shadow.visible = this.ball.trail.visible = false; for (const r of Object.values(this.rings)) r.hide();
   }
   // After a change of quality the players are rebuilt where they stand.
-  async recast() { const o = this.bodies, m = this.match; if (!o.length) return; const ids = o.map((b) => b.spec.id), kits = [this.store.data.player.kit, foeKit(ids[1], this.store.data.player.kit)], state = this.state; this.bodies = []; for (const b of o) b.dispose(); this.casting = ''; await this.cast(ids, kits); if (state === 'locker') { this.state = 'live'; await this.locker(true); } else if (m) this.sync(true); }
+  async _recast() { const o = this.bodies, m = this.match; if (!o.length) return; const ids = o.map((b) => b.spec.id), kits = [this.store.data.player.kit, foeKit(ids[1], this.store.data.player.kit)], state = this.state; for (const b of this.pool.values()) b.dispose(); this.pool.clear(); this.casting = ''; await this.cast(ids, kits); if (state === 'locker') { this.state = 'live'; await this._locker(true); } else if (m) this.sync(true); }
   begin() { this.ball.mesh.visible = this.ball.shadow.visible = this.ball.trail.visible = true; for (const b of this.bodies) b.a.root.visible = true; this.match.startPoint(); this.match.drain(); this.sync(true); }
   stop() { this.state = 'idle'; this.freeze = 0; this.acc = 0; this.warp = 1; this.audio.slow(false); this.audio.quiet(); for (const r of Object.values(this.rings)) r.hide(); fx.gold.value = 0; this.paused = false; }
   setEnds(f) { this.flip = f; this.cam.flip = f; }
   sync(cut) { const m = this.match; m.players.forEach((p, i) => { const b = this.bodies[i]; if (cut) b.reset(p, this.flip); b.prev.x = p.x; b.prev.z = p.z; b.anim.setMood(null); }); const b = m.ball; this.ballPrev.set(b.x, b.y, b.z); this.ballNow.copy(this.ballPrev); this.ball.cut(); }
   board() {
     const s = this.match.score; if (this.mode !== 'match') { this.world.setScore({ names: this.mode === 'title' ? ['Golden', 'Set'] : ['Practice', 'court'], sets: [[], []], points: ['', ''], server: -1 }); return; }
-    const sets = [0, 1].map((i) => [...s.history.map((h) => String(h[i])), ...(s.f.games ? [String(s.games[i])] : [])]), d = { names: this.names, sets, points: [s.label(0), s.label(1)], server: s.winner < 0 ? s.server : -1, history: s.history }; this.world.setScore(d); this.ui.score(d);
+    const sets = [0, 1].map((i) => [...s.history.map((h) => String(h[i])), ...(s.f.games && s.winner < 0 ? [String(s.games[i])] : [])]), d = { names: this.names, sets, points: [s.label(0), s.label(1)], server: s.winner < 0 ? s.server : -1, history: s.history }; this.world.setScore(d); this.ui.score(d);
   }
 
   // Mouse position as an aim, on the half the player is hitting to.
@@ -135,8 +143,8 @@ export class Game {
       case 'cord': A.play('cord', { gain: 0.6 }); A.gasp(0.5); W.net.shake(e.x * f, 0.93, 0.10); break;
       case 'whiff': if (this.human) A.any('swish', 2, { gain: 0.3 }); break;
       case 'golden': A.chord([64, 71, 76, 83], 0.45, 0.03); this.particles.burst('gold', this.bodies[e.who].pos.x, 1.2, this.bodies[e.who].pos.z, [0, 0], 0.7); break;
-      case 'fault': this.after('fault', e); this.ui.call(e.reason === 'net' ? 'Net' : 'Fault', 'bad'); A.say('Fault'); break;
-      case 'let': this.after('let', e); this.ui.call('Let', ''); A.say('Let. First service'.replace('First', m.serve.second ? 'Second' : 'First')); break;
+      case 'fault': this.after('fault', e); if (!this.human) break; this.ui.call(e.reason === 'net' ? 'Net' : 'Fault', 'bad'); A.say('Fault'); break;
+      case 'let': this.after('let', e); if (!this.human) break; this.ui.call('Let', ''); A.say('Let. First service'.replace('First', m.serve.second ? 'Second' : 'First')); break;
       case 'point': this.pointOver(e); break;
       case 'missed': if (this.mode === 'targets') this.ui.count(m.score2, 'Missed'); this.after('drill', e); break;
       case 'scored': this.ui.count(m.score2, e.target ? `${e.gain}${e.combo > 1 ? `, ${Math.min(5, e.combo)} times` : ''}` : e.gain ? 'In' : 'Missed'); if (e.target) { A.ui('good'); this.particles.burst('chalk', e.x * f, 0, e.z * f, [0, 0], 1.6); W.excite(0.3, 0.7); A.applaud(0.3); } this.after('drill', e); break;
@@ -165,7 +173,7 @@ export class Game {
     if (this.over) { if (t > 1.1 && this.cam.mode !== 'trophy') { if (this.winner === 0) this.cam.cut('trophy'); else this.cam.cut('face', { who: 1, wide: true }); this.ui.call('', ''); } if (t > 4.6 || (t > 1.8 && this.press())) this.finish(); return; }
     const skip = t > 0.75 && this.press(), by = e.where ? e.where.by : 9;
     if (!this.staged && t > 1.05 && !skip) { // one follow-up shot at most
-      this.staged = true; const close = e.where && Math.abs(by) < 0.075 && (e.reason === 'out' || e.reason === 'winner' || e.reason === 'ace');
+      this.staged = true; const close = e.where && Math.abs(by) < 0.075 && ['out', 'winner', 'ace', 'double'].includes(e.reason);
       if (close) { this.cam.cut('review', { at: new THREE.Vector3(e.where.x * this.flip, 0, e.where.z * this.flip) }); this.world.marks.add(e.where.x * this.flip, e.where.z * this.flip, 0, 0.075, 0.10, 0, 0.95); this.ui.review(by); this.until = 3.4; this.ui.call('', ''); }
       else if (this.S.replays && this.points - this.lastReplay >= 3 && (e.rally >= 9 || e.reason === 'ace' || (e.reason === 'winner' && e.rally >= 5) || e.happened.includes('set'))) { this.lastReplay = this.points; this.beginReplay(e); return; }
       else if (e.happened.includes('game') || this.points % 3 === 0) { this.cam.cut('face', { who: e.who }); this.ui.call('', ''); this.until = 2.9; } else this.until = 1.9;

@@ -30,8 +30,8 @@ export class World {
     this.noShaft = !g.shaft; this.stage.traverse((o) => { o.updateMatrix(); if (o !== this.stage && !o.userData.moves && !o.isLight) o.matrixAutoUpdate = false; });
   }
   unload() {
-    if (!this.sky) return; this.scene.remove(this.sky.mesh);
-    this.stage.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } if (o.isLight && o.shadow) o.shadow.dispose(); }); this.stage.clear(); this.env.dispose(); if (this.arena.userData.signs) this.arena.userData.signs.dispose();
+    if (!this.sky) return; this.scene.remove(this.sky.mesh); this.sky.mesh.geometry.dispose(); this.sky.mesh.material.dispose();
+    const r = this.court.material.userData.reflector; if (r) r.reflector.dispose(); this.arena.userData.dispose(); this.stage.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } if (o.isLight && o.shadow) o.shadow.dispose(); }); this.stage.clear(); this.env.dispose(); if (this.arena.userData.signs) this.arena.userData.signs.dispose();
   }
   setScore(d) { this.arena.userData.score(d); }
   excite(cheer, clap = cheer) { this.wantCheer = cheer; this.wantClap = clap; }

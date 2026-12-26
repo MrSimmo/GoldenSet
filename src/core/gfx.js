@@ -59,7 +59,7 @@ export class Gfx {
   setDynamicScale(s) { if (Math.abs(s - this.dynamicScale) < 0.01) return; this.dynamicScale = s; this.resize(this.width, this.height); }
 
   build(scene, camera) {
-    const t = this.tier; this.camera = camera; this.scene = scene;
+    const t = this.tier, owned = (n) => { this.nodes.push(n); return n; }; this.camera = camera; this.scene = scene;
     if (this.pipeline) { this.pipeline.dispose(); for (const n of this.nodes) n.dispose(); }
     this.nodes = []; this.tame(scene);
     const scenePass = this.scenePass = pass(scene, camera, { samples: t.taa ? 0 : t.msaa });
@@ -84,7 +84,7 @@ export class Gfx {
     if (t.dof) {
       // Background blur for close-ups: a golden-angle disc, each tap kept only if it is itself out of focus.
       // It runs before the temporal filter, which averages its noise away.
-      const src = convertToTexture(hdr), dist = (u) => perspectiveDepthToViewZ(depth.sample(u).r, fx.near, fx.far).negate(), N = t.order > 2 ? 34 : 20;
+      const src = owned(convertToTexture(hdr)), dist = (u) => perspectiveDepthToViewZ(depth.sample(u).r, fx.near, fx.far).negate(), N = t.order > 2 ? 34 : 20;
       const coc = (d) => saturate(abs(float(1).div(d).sub(float(1).div(fx.focus))).mul(fx.focus).mul(1.35).sub(0.10)).mul(fx.dof);
       hdr = Fn(() => {
         const u = uv().toVar(), col = src.sample(u).rgb.toVar();
@@ -101,8 +101,8 @@ export class Gfx {
         return vec4(col, 1);
       })();
     }
-    if (t.taa) { const n = taau(hdr, depth, scenePass.getTextureNode('velocity'), camera); this.nodes.push(n); hdr = n.getTextureNode(); }
-    const base = convertToTexture(hdr);
+    if (t.taa) { const n = taau(owned(convertToTexture(hdr)), depth, scenePass.getTextureNode('velocity'), camera); this.nodes.push(n); hdr = n.getTextureNode(); }
+    const base = owned(convertToTexture(hdr));
 
     const composed = Fn(() => {
       const u = uv().toVar(), c = u.sub(0.5), col = base.sample(u).rgb.toVar(), noise = interleavedGradientNoise(screenCoordinate.xy).toVar();
@@ -123,7 +123,7 @@ export class Gfx {
     })();
 
     let final = composed;
-    if (t.bloom) { const tex = convertToTexture(composed), b = bloom(tex, 1, 0.6, 1.0); this.nodes.push(b); final = tex.add(b.mul(fx.bloom)); }
+    if (t.bloom) { const tex = owned(convertToTexture(composed)), b = bloom(tex, 1, 0.6, 1.0); this.nodes.push(b); final = tex.add(b.mul(fx.bloom)); }
 
     const graded = Fn(() => {
       const c = uv().sub(0.5).mul(vec2(min(fx.aspect, 1.9), 1)), r = dot(c, c), col = final.rgb.mul(fx.exposure).toVar();

@@ -27,14 +27,14 @@ export class Director {
     } else if (m === 'intro') { // sweep in low over the net, rise to the playing view
       const e = smoothstep(0, 1, t / 4.6), [F, d, h] = this.fit; P.set(lerp(-8.4, 0, e), lerp(1.5, h, e * e), lerp(-11, d, smoothstep(0, 1, e))).multiply(A.set(f, 1, f)); A.set(0, lerp(1.7, 0.2, e), lerp(2.5, 1.0, e) * f); fov = lerp(46, F, e); k = 60; dof = 0.3 * (1 - e); focus = 12;
     } else if (m === 'face') {
-      const s = this.args.who === 0 ? w.me : w.foe, dir = this.args.who === 0 ? f : -f, side = this.sunSide, d = this.args.wide ? 4.6 : 2.7; P.set(s.x + side * lerp(1.5, 1.1, t / 3), 1.55, s.z - dir * d); A.set(s.x - side * 0.12, this.args.wide ? 1.15 : 1.42, s.z); fov = 32; k = this.snap ? 99 : 5; dof = 1; focus = d;
+      const s = this.args.who === 0 ? w.me : w.foe, dir = this.args.who === 0 ? f : -f, side = this.sunSide, d = this.args.wide ? 4.6 : 2.7; P.set(s.x + side * lerp(1.5, 1.1, Math.min(1, t / 3)), 1.55, s.z - dir * d); A.set(s.x - side * 0.12, this.args.wide ? 1.15 : 1.42, s.z); fov = 32; k = this.snap ? 99 : 5; dof = 1; focus = d;
     } else if (m === 'review') {
       const b = this.args.at, e = smoothstep(0, 1.6, t), s = Math.sign(b.x) || 1; P.set(b.x + s * lerp(1.5, 0.42, e), lerp(1.15, 0.62, e), b.z + lerp(1.1, 0.55, e) * f); A.set(b.x, 0, b.z); fov = 34; k = 99; dof = 0.25; focus = 0.9;
     } else if (m === 'replay') {
       const a = this.args; if (a.kind === 0) { P.set(9.4 * f * a.side, 1.5, 3.5 * f); A.copy(w.ball).lerp(w.me, 0.35); A.y = lerp(A.y, 1.1, 0.4); fov = 30; k = this.snap ? 99 : 6; dof = 0.6; focus = P.distanceTo(A); }
       else if (a.kind === 1) { const s = a.who === 0 ? w.me : w.foe, dir = a.who === 0 ? f : -f; P.set(s.x + a.side * 2.6, 0.75, s.z - dir * 3.4); A.set(s.x * 0.6 + w.ball.x * 0.4, 1.25, s.z); fov = 38; k = this.snap ? 99 : 5; dof = 0.9; focus = 4; }
       else { P.set(0.8 * a.side, 9.5, (a.who === 0 ? 14 : -14) * f); A.copy(w.ball).multiplyScalar(0.75); A.y = 0; fov = 40; k = this.snap ? 99 : 4; }
-    } else if (m === 'trophy') { const a = (0.75 - t * 0.12) * this.sunSide, s = w.me; P.set(s.x + Math.sin(a) * 4.4, 1.1 + t * 0.10, s.z - Math.cos(a) * 4.4 * f); A.set(s.x, 1.25, s.z); fov = 36; k = this.snap ? 99 : 5; dof = 0.9; focus = 4.4; }
+    } else if (m === 'trophy') { const a = (0.75 - 0.75 * Math.sin(Math.min(t * 0.16, 1.57) + Math.max(0, t - 9.8) * 0.05)) * this.sunSide, s = w.me; P.set(s.x + Math.sin(a) * 4.4, 1.1 + Math.min(6, t) * 0.10, s.z - Math.cos(a) * 4.4 * f); A.set(s.x, 1.25, s.z); fov = 36; k = this.snap ? 99 : 5; dof = 0.9; focus = 4.4; }
 
     if (this.snap || this.calm) { this.pos.copy(P); this.at.copy(A); this.fov = fov; if (this.snap) { this.focus = focus; this.dof = dof; } this.snap = false; }
     else { const e = 1 - Math.exp(-k * dt); this.pos.lerp(P, e); this.at.lerp(A, e); this.fov = lerp(this.fov, fov, e); }

@@ -83,57 +83,42 @@ function bodyParts(type) {
   const put = (id, fn, lo, hi, h, w, fine) => parts.push({ id, fn, lo, hi, h, w, fine });
   const fold = (x, y, z, k) => 0.0034 * k * n3(x * 13, y * 6, z * 13) + 0.0022 * k * n3(x * 27 + y * 16, y * 13, z * 27);
 
-  // Bare arms, neck and (for the vest) shoulders.
-  const armSkin = mirror((x, y, z) => { const d = arm(x, y, z), a = along(x, y, z); return smax(d, a - o.ua - o.fa - 0.006, 0.006); });
-  const upperF = (x, y, z) => {
-    let d = smin(torso(x, y, z), arm(x, y, z), 0.03);
-    d = smin(d, cap(x, y, z, [0, sh - 0.01, 0.026], [0, sh + 0.13, 0.012], 0.050, 0.043), 0.035);
-    d = smin(d, cap(x, y, z, [0.012, sh + 0.014, -0.036], [0.105, sh + 0.026, -0.010], 0.0085, 0.010), 0.030); // collarbone
-    return d;
-  };
-  put('skin', f ? mirror((x, y, z) => {
-    const d = upperF(x, y, z);
-    return smax(smax(d, along(x, y, z) - o.ua - o.fa - 0.006, 0.006), Math.max(sh - 0.105 - y, y - sh - 0.115) - Math.max(0, along(x, y, z)) * 3, 0.004);
-  }) : (x, y, z) => {
+  // Bare arms from inside the sleeve down, the neck, and the patch of chest inside the collar. Nothing else is
+  // modelled under the shirt, so no pose can uncover it.
+  const armSkin = mirror((x, y, z) => { const d = arm(x, y, z), a = along(x, y, z); return smax(d, a - o.ua - o.fa - 0.006, 0.006); }), hidden = f ? 0.040 : 0.075;
+  put('skin', (x, y, z) => {
     const ax = Math.abs(x);
-    let d = Math.max(armSkin(x, y, z), 0.075 - along(ax, y, z));
-    let n = cap(x, y, z, [0, sh - 0.04, 0.026], [0, sh + 0.13, 0.012], 0.060, 0.052);
-    n = smin(n, smax(torso(ax, y, z), len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - 0.088, 0.01), 0.025);
+    let d = Math.max(armSkin(x, y, z), hidden - along(ax, y, z));
+    let n = cap(x, y, z, [0, sh - 0.04, 0.026], [0, sh + 0.13, 0.012], f ? 0.051 : 0.060, f ? 0.043 : 0.052);
+    n = smin(n, smax(torso(ax, y, z), len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - (f ? 0.082 : 0.088), 0.01), 0.025);
     return Math.min(d, Math.max(n, y - sh - 0.115, sh - 0.09 - y));
-  }, [-0.62, sh - 0.46, -0.13], [0.62, sh + 0.125, 0.13], f ? 0.0112 : 0.0118, 'upper');
+  }, [-0.62, sh - 0.46, -0.13], [0.62, sh + 0.125, 0.13], f ? 0.0108 : 0.0118, 'upper');
 
-  const collarR = f ? 0.066 : 0.071;
+  const collarR = f ? 0.062 : 0.071;
   // Opening at the neck. It has a floor, so it never cuts down into the body of the shirt.
-  const neckHole = (x, y, z) => {
-    const front = saturate(-z / 0.06), floorY = sh + (f ? 0.030 - 0.062 * front - 0.012 * saturate(z / 0.06) : -0.02 - 0.05 * front);
-    return smax(len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - collarR + (f ? 0.004 : 0), floorY - y, 0.02);
-  };
+  const neckHole = (x, y, z) => smax(len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - collarR, sh - 0.02 - (f ? 0.030 : 0.05) * saturate(-z / 0.06) + 0.055 * saturate((z - 0.01) / 0.05) - y, 0.02);
   const hem = f ? hip + 0.055 : hip - 0.045;
+  // Sleeve: length along the arm, radius at the shoulder and at the opening, depth of the opening.
+  const SL = f ? { l: 0.112, r0: 0.056, r1: 0.055, in: 0.049, dish: 0.040 } : { l: 0.172, r0: 0.070, r1: 0.074, in: 0.066, dish: 0.057 };
   const shirt = mirror((x, y, z) => {
-    let d = f ? (y > sh - 0.16 ? Math.min(torso(x, y, z), upperF(x, y, z)) : torso(x, y, z)) - 0.0085 : torso(x, y, z) - 0.0135;
+    let d = torso(x, y, z) - (f ? 0.0105 : 0.0135);
     // Cloth hangs from the chest instead of following the waist.
     const rx = f ? 0.126 : 0.158, rz = f ? 0.096 : 0.122, k = len(x / rx, (z - 0.004) / rz);
     d = smin(d, smax((k - 1) * rz, y - (sh - 0.20), 0.05), 0.06);
     d = smax(d, -neckHole(x, y, z), 0.008);
-    if (!f) {
-      const a = along(x, y, z), r = armR(x, y, z);
-      let sl = smax(r - lerp(0.070, 0.074, saturate(a / 0.17)), -0.02 - a, 0.03);
-      sl = smax(sl, a - 0.172, 0.006);
-      sl = smax(sl, -Math.max(r - 0.066 * saturate((a - 0.115) / 0.057), 0.115 - a), 0.004);
-      d = smin(smax(d, Math.min(a - 0.06, x - 0.150, y - sh + 0.17), 0.03), sl, 0.045);
-    } else {
-      // Arm holes: a disc at the shoulder, never reaching the ribs in front or behind.
-      d = smax(d, 0.082 - len(x - A[0] - 0.030, y - A[1] - 0.012, (z - A[2]) * 0.62), 0.012);
-      d = smax(d, Math.min(along(x, y, z) + 0.012, x - 0.105, y - sh + 0.24), 0.010);
-    }
+    const a = along(x, y, z), r = armR(x, y, z);
+    let sl = smax(r - lerp(SL.r0, SL.r1, saturate(a / SL.l)), -0.02 - a, 0.03);
+    sl = smax(sl, a - SL.l, 0.006);
+    sl = smax(sl, -Math.max(r - SL.in * saturate((a - SL.l + SL.dish) / SL.dish), SL.l - SL.dish - a), 0.004);
+    d = smin(smax(d, Math.min(a - 0.06, x - (f ? 0.128 : 0.150), y - sh + 0.17), 0.03), sl, f ? 0.038 : 0.045);
     d = smax(d, hem - y + 0.006 * n3(x * 9, 0, z * 9), 0.008);
     const calm = smoothstep(sh + 0.02, sh - 0.10, y);
     return d + fold(x, y, z, 0.5 + 1.0 * calm * smoothstep(sh - 0.12, hip + 0.05, y));
   });
   put('shirt', shirt, [-0.36, hem - 0.03, -0.17], [0.36, sh + 0.10, 0.18], 0.0118, 'shirt');
-  if (!f) put('trim', (x, y, z) => { // ribbed collar, lying on the shirt
+  put('trim', (x, y, z) => { // ribbed collar, lying on the shirt
     const r = len(x, (z + 0.004) * (z < 0 ? 0.86 : 1.05)) - collarR;
-    return Math.max(smax(Math.abs(torso(Math.abs(x), y, z) - 0.0140) - 0.0030, Math.abs(r - 0.0055) - 0.0100, 0.004), sh - 0.10 - y) - 0.0022;
+    return Math.max(smax(Math.abs(torso(Math.abs(x), y, z) - (f ? 0.0110 : 0.0140)) - 0.0030, Math.abs(r - 0.0050) - (f ? 0.0085 : 0.0100), 0.004), sh - 0.10 - y) - 0.0022;
   }, [-0.12, sh - 0.08, -0.13], [0.12, sh + 0.12, 0.11], 0.0062, 'shirt');
 
   if (!f) {
@@ -347,7 +332,7 @@ function weigh(kind, type, p) {
   };
   const leg = (v, s) => { const sh = smoothstep(0.055, -0.055, y - j.shinR[1]), ft = smoothstep(0.150, 0.100, y), to = smoothstep(-0.085, -0.140, z) * ft; put('thigh' + s, v * (1 - sh)); put('shin' + s, v * sh * (1 - ft)); put('foot' + s, v * ft * (1 - to)); put('toe' + s, v * to); };
   if (kind === 'upper' || kind === 'shirt') {
-    const off = len(x - A[0] - a * D, y - A[1] + a * D, z - A[2]), arm = smoothstep(-0.055, 0.055, a) * smoothstep(0.125, 0.085, off) * smoothstep(o.sh - 0.30, o.sh - 0.20, y + Math.max(0, x - A[0])) * (kind === 'shirt' && type === 'f' ? 0.18 : 1), cl = (1 - arm) * (kind === 'shirt' && type === 'f' ? 0.55 : 0.75) * smoothstep(0.045, 0.125, x) * smoothstep(o.sh - 0.13, o.sh - 0.01, y);
+    const off = len(x - A[0] - a * D, y - A[1] + a * D, z - A[2]), arm = smoothstep(-0.055, 0.055, a) * smoothstep(0.125, 0.085, off) * smoothstep(o.sh - 0.30, o.sh - 0.20, y + Math.max(0, x - A[0])), cl = (1 - arm) * 0.75 * smoothstep(0.045, 0.125, x) * smoothstep(o.sh - 0.13, o.sh - 0.01, y);
     limb(arm); put('clav' + sd, cl); trunk(1 - arm - cl);
   } else if (kind === 'arm') limb(1);
   else if (kind === 'legs' || kind === 'skirt') {

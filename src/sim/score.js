@@ -1,7 +1,7 @@
 // Tennis scoring. Knows nothing about the ball: it is told who won each point.
 export const FORMATS = {
   tiebreak: { name: 'Tie-break', note: 'First to 7, about 4 minutes', games: 0, sets: 1 },
-  short: { name: 'Short set', note: 'First to 3 games, about 8 minutes', games: 3, sets: 1, suddenDeath: true },
+  short: { name: 'Short set', note: 'First to 3 games, about 8 minutes', games: 3, sets: 1, suddenDeath: true, lead: 1 },
   set: { name: 'Full set', note: 'First to 6 games, about 20 minutes', games: 6, sets: 1 },
   match: { name: 'Best of three', note: 'Full sets, about 45 minutes', games: 6, sets: 2 },
 };
@@ -34,7 +34,7 @@ export class Score {
     if (this.tiebreak) return a >= 7 && a - b >= 2;
     return a >= 4 && (a - b >= 2 || (this.f.suddenDeath && b === 3));
   }
-  _winsSet(w) { const a = this.games[w] + 1, b = this.games[1 - w]; return this.tiebreak || (a >= this.target && a - b >= 2); }
+  _winsSet(w) { const a = this.games[w] + 1, b = this.games[1 - w]; return this.tiebreak || (a >= this.target && a - b >= (this.f.lead || 2)); }
 
   // Returns the list of things that just happened, in order: 'point', 'game', 'set', 'match', 'ends', 'tiebreak', 'golden'.
   point(w) {

@@ -61,9 +61,11 @@ export function buildArena({ v, tier, rng }) {
   // Scoreboards in opposite corners, so one is always in view.
   const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 384; const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8; const board = new THREE.MeshStandardNodeMaterial({ roughness: 0.6 }); board.colorNode = texture(st, uv()).rgb.mul(s.led ? 0.05 : 0.85); board.emissiveNode = texture(st, uv()).rgb.mul(s.led ? 1.3 : 0.10);
   const frames = new Kit(); for (const [x, z, ry] of s.boards) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.65), board); m.position.set(x + Math.sin(ry) * 0.11, 3.7, z + Math.cos(ry) * 0.11); m.rotation.y = ry; g.add(m); frames.box(x, 3.7, z, 4.7, 1.95, 0.2, s.chair, ry); for (const o of [-1.7, 1.7]) frames.box(x + Math.cos(ry) * o, 1.4, z - Math.sin(ry) * o, 0.14, 2.8, 0.14, s.chair, ry); } g.add(frames.mesh(surface({ rough: 0.6, wear: 0.1 })));
+  g.userData.dispose = () => { st.dispose(); signs.dispose(); };
   g.userData.score = (d) => {
     const c = sc.getContext('2d'), F = (n, w = 600) => (c.font = `${w} ${n}px Jost, sans-serif`); c.fillStyle = s.boardColor || '#0f1b42'; c.fillRect(0, 0, 1024, 384); c.strokeStyle = '#fbfbf2'; c.lineWidth = 6; c.strokeRect(14, 14, 996, 356); c.beginPath(); c.moveTo(14, 192); c.lineTo(1010, 192); c.stroke(); c.textBaseline = 'middle';
     [0, 1].forEach((i) => { const y = 105 + i * 178; c.fillStyle = '#fbfbf2'; F(92); c.textAlign = 'left'; c.fillText(d.names[i], 86, y); if (d.server === i) { c.fillStyle = '#dcf03c'; c.beginPath(); c.arc(54, y, 17, 0, 7); c.fill(); } c.textAlign = 'center'; c.fillStyle = '#fbfbf2'; d.sets[i].slice(-3).forEach((n, k, l) => { F(92, k === l.length - 1 ? 700 : 400); c.fillText(n, 800 - (l.length - 1 - k) * 92, y); }); c.fillStyle = '#ffc531'; F(96, 700); c.fillText(d.points[i], 925, y); }); st.needsUpdate = true;
   };
+  g.userData.score({ names: ['Golden', 'Set'], sets: [[], []], points: ['', ''], server: -1 });
   return g;
 }

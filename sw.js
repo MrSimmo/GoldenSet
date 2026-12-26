@@ -2,7 +2,7 @@
 // from that store first, always. Nothing expires and nothing is checked with a server, so an installed
 // copy keeps working for as long as the browser keeps its data.
 /* precache:start */
-const VERSION = 'e3ac6473f775';
+const VERSION = '4456c62669f6';
 const FILES = [
  "index.html",
  "manifest.webmanifest",
@@ -94,7 +94,8 @@ const FILES = [
  "assets/portraits/yuki.webp"
 ];
 /* precache:end */
-const PREFIX = 'golden-set-', CACHE = PREFIX + VERSION, home = () => new URL('index.html', self.registration.scope).href;
+// Copies in different folders of one site share its storage, so the folder is part of the name.
+const PREFIX = 'golden-set' + new URL(self.registration.scope).pathname + '@', CACHE = PREFIX + VERSION, home = () => new URL('index.html', self.registration.scope).href;
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);

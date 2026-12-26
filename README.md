@@ -15,7 +15,7 @@ Hold a shot button to wind up. Two rings close around the spot where you will me
 | Slice | K | Right button | Slice | B or X |
 | Lob | L | Shift and left button | Lob | Y |
 | Aim | Movement keys | Point at the court | Drag the shot button | Left stick |
-| Golden shot | Shift | Shift | Gold | RB |
+| Golden shot | F or I | F | Gold | RB |
 | Pause | Esc or P | Pause button | Pause button | Start |
 
 - Your player runs to the ball without help unless you steer. This can be turned off in Settings.

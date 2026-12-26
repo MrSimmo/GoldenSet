@@ -100,7 +100,7 @@ export function athleteMaterial(id, kit, detail = 2) {
       If(f.equal(4), () => { c.assign(mix(c, two, step(0.0, P.x))); });                                                                       // halves
       If(f.equal(5), () => { c.assign(mix(c, two, smoothstep(sh - 0.10, hip + 0.02, y))); });                                                 // fade
       If(f.equal(6), () => { c.assign(mix(c, two, step(abs(fract(y.sub(sh).mul(16.0).add(abs(fract(P.x.mul(9.0)).sub(0.5)).mul(1.2))).sub(0.5)), 0.13))); }); // zigzag
-      if (!fem) c.assign(mix(c, two, step(0.158, arm).mul(step(S.armR[0] + 0.05, P.x.abs())).mul(step(sh - 0.22, y))));
+      c.assign(mix(c, two, step(fem ? 0.098 : 0.158, arm).mul(step(S.armR[0] + (fem ? 0.035 : 0.05), P.x.abs())).mul(step(sh - 0.22, y))));
       c.assign(mix(c, u.colors.element(int(PART.trim)), step(abs(P.y.sub(fem ? hip + 0.064 : hip - 0.036)), 0.0045)));
       // Maker's mark: a small rising sun on the heart side.
       const q = vec2(P.x.add(0.066), P.y.sub(sh - 0.098)), r = length(q), sun = step(r, 0.0105).mul(step(0, q.y)).add(step(abs(q.y.add(0.004)), 0.0011).mul(step(abs(q.x), 0.0125)));

@@ -4,7 +4,7 @@ import { clamp } from './math.js';
 
 const KEYS = {
   move: { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] },
-  shot: { Space: 'drive', KeyJ: 'drive', KeyK: 'slice', KeyL: 'lob' }, gold: { ShiftLeft: 1, ShiftRight: 1, KeyI: 1 },
+  shot: { Space: 'drive', KeyJ: 'drive', KeyK: 'slice', KeyL: 'lob' }, gold: { KeyF: 1, KeyI: 1 }, // F beside the movement keys, I above the shot keys. Not Shift: that makes a click a lob
 };
 const typing = (e) => e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range';
 
@@ -14,8 +14,9 @@ export class Input {
     this.active = false; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.mouse = { x: 0, y: 0, at: -1e9, shot: null }; this.touch = { stick: null, shot: null, golden: false }; this.pad = { shot: null, golden: false, buttons: [], x: 0, y: 0 };
     this.onNav = () => {}; this.onPause = () => {}; this.onDevice = () => {}; this.project = null;
     addEventListener('keydown', (e) => {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.code === 'Escape' || (e.code === 'KeyP' && this.active)) { if (!e.repeat) this.onPause(); e.preventDefault(); return; }
+      // macOS never reports letting go of a key while Cmd is down, so forget what is held.
+      if (e.metaKey) this.down.clear(); if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === 'Escape' || (e.code === 'KeyP' && (this.active || this.canResume?.()))) { if (!e.repeat) this.onPause(); e.preventDefault(); return; }
       if (this.active) { if (KEYS.move[e.code] || KEYS.shot[e.code] || KEYS.gold[e.code]) { this.use('keys'); this.down.add(e.code); e.preventDefault(); } return; }
       const m = KEYS.move[e.code]; if (m && e.code.startsWith('Arrow')) { if (this.onNav(m[0], -m[1], e)) e.preventDefault(); this.use('keys'); }
     });
