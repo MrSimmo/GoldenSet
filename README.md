@@ -32,6 +32,21 @@ npm start          # http://localhost:8140
 
 Service workers need `https://` or `localhost`, so opening `index.html` from the file system will not work.
 
+### Other devices on your network
+
+```
+npm run lan
+```
+
+It prints the addresses to open on a phone or tablet. Over plain `http://` the game plays, but browsers switch off WebGPU and offline install on anything except `localhost`. For the full version, make a certificate with [mkcert](https://github.com/FiloSottile/mkcert) and start again; the server then also answers on `https://…:8444`:
+
+```
+mkdir -p .lan
+mkcert -cert-file .lan/cert.pem -key-file .lan/key.pem localhost "$(hostname)" <this computer's IP address>
+```
+
+Each device has to trust mkcert's root certificate, `rootCA.pem` in the folder shown by `mkcert -CAROOT`. On iPhone and iPad: send yourself that file, install the profile in Settings, then turn it on under General > About > Certificate Trust Settings. Never share `rootCA-key.pem` from the same folder. `.lan/` is not committed, and the server only hands out the game's own files.
+
 ## Deploy to GitHub Pages
 
 The repository is the site.

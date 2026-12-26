@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
+    "lan": "node tools/serve.mjs --lan",
     "assets": "node tools/bake-athletes.mjs && node tools/icons.mjs",
     "sw": "node tools/build-sw.mjs",
-    "test": "node --test tests/sim/*.test.mjs && playwright test"
+    "test": "node --test tests/sim/*.test.mjs tests/*.test.mjs && playwright test"
   }
 }
