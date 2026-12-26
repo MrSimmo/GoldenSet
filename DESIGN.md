@@ -13,6 +13,8 @@ The interface is a court painted flat. The main menu is half a court seen from a
 |---|---|---|
 | `--line` | `#fbfbf2` | Painted lines, text on court and ink |
 | `--ball` | `#dcf03c` | Selection ball, focus, the one primary action on a screen |
+| `--ball-2` | `#ebfb62` | Primary action when pointed at or pressed |
+| `--veil` | `--ink` at 72% | Touch controls, and behind the pause menu |
 | `--ink` | `#0f1b42` | Text on line and ball, scoreboard plates |
 | `--ink-2` | `#24346b` | Second plate on ink |
 | `--court` | per venue | Panel colour |
@@ -49,7 +51,9 @@ Square corners: courts have none that are round. Only the ball, the touch contro
 The ball hops between boxes in 280 ms on a parabola with a squash on landing. Screens change with a 220 ms cut from the net side. Reduced motion: the ball moves without a hop, no camera shake, no slow-motion zoom.
 
 ## 2. Components and patterns
-- **Court menu:** boxes separated by painted lines, text at the lower left of its box.
+- **Court menu:** boxes separated by painted lines, text at the lower left of its box, the selection ball at the top right.
+- **On-court guides:** rings that look painted: white for where the ball lands and where to meet it, `--ball` for the closing timing ring and the aim, `--gold` during a golden shot.
+- **Player ratings:** a line of paint on `--ink-2`; what titles have added is `--gold`.
 - **Primary button:** solid `--ball` with `--ink` text. At most one on a screen.
 - **Secondary button:** a box with a painted outline.
 - **Choice row:** boxes in a line sharing dividers, the chosen one filled with `--line` and `--ink` text.
